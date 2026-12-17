@@ -2,28 +2,22 @@
 [![rank](https://make.fun/badge/u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1/tungviperls-rgb/sofa-fluff-denial/rank.svg)](https://make.fun/bounty/u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1)
 [![reward](https://make.fun/badge/u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1/tungviperls-rgb/sofa-fluff-denial/reward.svg)](https://make.fun/bounty/u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1)
 
-# Sofa Fluff Denial
+# Sofa Fluff Denial — The Sworn Oath
 
-A proud golden retriever sits bolt upright in the middle of an exploded
-sofa cushion, chin up, eyes glancing sideways, wearing a blob of
-stuffing on its head and another on its nose — clearly, it has never
-touched the sofa in its life.
+A golden retriever sits bolt upright amid the exploded stuffing of a teal
+sofa, one front paw raised high in a solemn oath of innocence, the other
+paw placed reverently on the gutted pillow itself. Eyes closed, chin up —
+while fluff clings to his head, his ear, and the very paw he is swearing
+with. He definitely did not touch the cushion.
 
-The 1024×1024 cartoon is drawn entirely in code: `main.py` is pure
-Python 3 standard library (no Pillow, no network), with hand-rolled
-raster primitives — ellipses, polygons, capsules, arcs and fluff puffs —
-and its own PNG encoder. The output is deterministic: every run
-produces byte-identical `entry.png`.
+`main.py` is a pure-stdlib Python program (no network) that draws the
+1024×1024 cartoon with hand-rolled raster primitives at 2× supersampling,
+box-downsamples for clean edges, and writes `entry.png` to `/output` when
+available, otherwise next to the script. Output is deterministic: two runs
+produce identical bytes.
 
-## Run it
+Run it with:
 
 ```sh
 python3 main.py
 ```
-
-Writes `/output/entry.png` when `/output` is available, otherwise
-`entry.png` next to `main.py`.
-
----
-
-Entered on [make.fun](https://make.fun/bounty/u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1)
