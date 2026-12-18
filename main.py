@@ -729,6 +729,59 @@ def speech():
     text(377, 140, "LAWYER!", 9, RED, spacing=11)
 
 
+def press_backdrop():
+    """Navy step-and-repeat press panel behind counsel.
+
+    The little lawyer is tan on a beige wall, so at thumbnail size he
+    melts into the room. A dark press-conference backdrop with a
+    tone-on-tone pawprint repeat gives him a silhouette, frames the
+    right third of the scene, and sells the media scrum without
+    adding any new characters or clutter.
+    """
+    rrect(784, 334, 1016, 672, 18, (172, 144, 108))   # soft drop shadow
+    rrect(776, 326, 1008, 664, 18, NAVY_D)            # panel body
+    rrect(786, 336, 998, 654, 14, (48, 64, 112))      # inner field, a
+    # shade lighter than counsel's suit so the jacket keeps its outline
+    for row, yy in enumerate(range(384, 640, 64)):    # pawprint repeat
+        offset = 34 if row % 2 else 0
+        for xx in range(822 + offset, 986, 68):
+            pawprint(xx, yy, 0.62, (64, 82, 130))
+            circle(xx + 34, yy - 30, 3, (96, 114, 164))
+    line(786, 336, 998, 336, 3, (196, 152, 62))        # gold pinstripe
+    line(786, 654, 998, 654, 3, (196, 152, 62))
+    line(786, 336, 786, 654, 3, (196, 152, 62))
+    line(998, 336, 998, 654, 3, (196, 152, 62))
+    for gx, gy in ((786, 336), (998, 336), (786, 654), (998, 654)):
+        circle(gx, gy, 6, (196, 152, 62))             # corner studs
+        circle(gx - 2, gy - 2, 2, (240, 214, 140))
+
+
+def press_nameplate():
+    """Brass NO COMMENT plate on the book podium + flash lens rings.
+
+    The plate turns the stack of law books into counsel's official
+    podium and lands the joke in words a thumbnail can still read.
+    Broken halo arcs around each camera flash (drawn here, under the
+    starbursts the microphones add later) make the flashes feel like
+    real press photography instead of decoration.
+    """
+    rrect(786, 762, 978, 806, 8, (90, 64, 28))        # plate shadow edge
+    rrect(788, 764, 976, 804, 8, (206, 160, 70))      # brass face
+    line(798, 769, 966, 769, 3, (244, 214, 138))      # top highlight
+    line(798, 799, 966, 799, 3, (158, 114, 42))        # bottom shade
+    line(793, 772, 793, 796, 3, (226, 184, 96))       # side sheen
+    line(971, 772, 971, 796, 3, (172, 128, 50))
+    for sx, sy in ((796, 771), (968, 771), (796, 797), (968, 797)):
+        circle(sx, sy, 3.4, (120, 88, 36))            # corner screws
+        line(sx - 2, sy, sx + 2, sy, 1.8, (70, 50, 22))
+    text(882, 774, "NO COMMENT", 3, INK)
+    for cx, cy, r in ((128, 262, 56), (716, 206, 48), (660, 764, 40)):
+        arc(cx, cy, r, r, -0.4, 1.5, 3, (255, 240, 176))      # halo arcs
+        arc(cx, cy, r, r, 2.7, 4.4, 3, (255, 240, 176))
+        arc(cx, cy, r + 13, r + 13, 0.6, 2.2, 2, (242, 224, 178))
+        arc(cx, cy, r + 13, r + 13, 3.8, 5.3, 2, (242, 224, 178))
+
+
 # ---------------------------------------------------------------- output
 
 def write_png(path):
@@ -754,8 +807,10 @@ def main():
     room()
     sofa()
     floor_wreckage()
+    press_backdrop()    # behind counsel, over the wall
     lawyer()
     dog()
+    press_nameplate()   # on the podium, under the flash starbursts
     floating_fluff()
     marker(300, 936, "1")       # pawprint trail
     marker(146, 806, "2")       # leaked cushion shell
