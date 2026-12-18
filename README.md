@@ -4,9 +4,9 @@
 
 # sofa-fluff-denial
 
-**"THE VACUUM DID IT!"** — a proud golden retriever sits tall in the middle of an exploded teal sofa, pillow stuffing everywhere, one paw pointing accusingly at the robot vacuum. The vacuum, bursting with fluff and tagged "EXHIBIT A", stares back with panicked LED eyes. The dog, smirking with its nose in the air and stuffing still stuck to its ear, has clearly never touched a pillow in its life.
+**"I MADE A SWEATER!"** — a proud golden retriever sits tall in the middle of an exploded teal sofa, pillow stuffing everywhere, holding up a red knitted sweater with a cream heart. The knitting needles are still in its paws, a puff of stuffing is stuck to its head, and the cushions behind it have burst open — but clearly, the dog has never touched a pillow. It was making a gift all along.
 
-The 1024×1024 entry image is drawn entirely in code: `main.py` is pure Python standard library (no image libraries) — it paints the scene pixel by pixel (layered shapes, thousands of seeded fur/fabric strokes, stuffing puffs, painterly grain) and encodes the PNG by hand with `zlib`/`struct`. Output is deterministic: repeated runs produce byte-identical `entry.png` and `preview.png`.
+The 1024×1024 entry image is drawn entirely in code: `main.py` is pure Python standard library (no image libraries) — it paints the scene on a 2× supersampled canvas (scanline shapes, thousands of seeded fur/knit/fluff strokes), box-downsamples it, and encodes the PNG by hand with `zlib`/`struct`. Output is deterministic: repeated runs produce byte-identical `entry.png` and `preview.png`.
 
 ## Run it
 

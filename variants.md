@@ -1,28 +1,28 @@
-# Sofa Fluff Denial v6 — vòng loại nội bộ (14 concept)
+# Sofa Fluff Denial v7 — vòng loại nội bộ (14 concept)
 
-Tiêu chí chấm (0–10 mỗi mục): Đúng đề / Hài ở thumbnail / Biểu cảm / Kể chuyện cartoon / Craft-texture khả thi bằng code stdlib.
-Đã dùng ở v1–v5 (không lặp): chó tự hào bông dính đầu; tuyên thệ trên vỏ gối; mèo chứng nhân chỉ tội chó đội tóc giả bông; bong bóng đổ tội hamster trong lồng; luật sư chihuahua + họp báo. V6 cần cơ chế hài mới, giữ: golden trung tâm, sofa/gối nổ + bông khắp nơi, chữ TO, kẻ bị đổ tội/bằng chứng nghịch lý có mặt, texture dày.
+Tiêu chí (0–10/mục): Đúng đề / Hài đọc trong 1 giây ở thumbnail / Biểu cảm / Kể chuyện / Craft-texture khả thi bằng code stdlib.
+Đã dùng v1–v6 (không lặp cơ chế): tự hào bông dính đầu; tuyên thệ trên vỏ gối; mèo chứng nhân chỉ tội chó đội tóc giả bông; đổ tội hamster trong lồng; luật sư chihuahua + họp báo; đổ tội robot hút bụi "EXHIBIT A". Cũng tránh các á quân/hướng đã chết ở vòng v6 (mugshot, gối nhân chứng bị bịt miệng, CCTV deepfake, CSI thám tử, áo mưa, mũ bảo hiểm nạn nhân, máy giặt, tượng đá...).
+V7 cần thắng v6 ("THE VACUUM DID IT!", 48/50 ở vòng của nó): cơ chế mới hẳn, bố cục sạch hơn (v6 hơi đông chi tiết), chữ ít và to hơn, biểu cảm tự hào đúng nguyên văn đề, một vật thể trung tâm tương phản mạnh để mắt bắt ngay.
 
-| # | Concept | Đề | Thumb | Biểu cảm | Chuyện | Craft | Tổng | Nhận xét |
-|---|---------|----|-------|----------|--------|-------|------|----------|
-| 1 | **"THE VACUUM DID IT!"** — chó chỉ chân vào robot hút bụi tròn đang phồng bông, mắt LED hoảng, vệt bông kéo từ sofa rách tới robot | 10 | 10 | 9 | 10 | 9 | **48** | Kẻ bị đổ tội là đồ vật vô tri có mặt rõ, hình tròn robot đọc tốt ở thumbnail, vệt bông kể chuyện 1 giây |
-| 2 | Bảng alibi "I WAS AT THE PARK" — chó giơ ảnh chụp mình ở công viên, đồng hồ tường chỉ giờ nổ gối, bông dính chân | 9 | 7 | 8 | 9 | 6 | 39 | Ảnh-trong-ảnh nhỏ, chữ nhiều, thumbnail rối |
-| 3 | Hiện trường CSI: dây vàng "CRIME SCENE", chó đeo kính râm làm thám tử, thẻ số bằng chứng cạnh dấu chân bông | 9 | 8 | 7 | 9 | 8 | 41 | Mạnh nhưng chó thành điều tra viên thì mất vẻ "giả vờ vô tội"; chữ dây băng nhỏ |
-| 4 | Camera an ninh: màn hình CCTV góc trên chiếu chó đang cắn gối, chó dưới chỉ tay "DEEPFAKE!" | 9 | 8 | 9 | 10 | 6 | 42 | Bằng chứng tự tố cáo rất hài nhưng màn hình nhỏ khó đọc, 2 con chó chia bố cục |
-| 5 | Ảnh mugshot: chó cầm bảng số tù "NOT GUILTY", thước chiều cao sau lưng, bông trên đầu | 9 | 9 | 9 | 8 | 9 | 44 | Đọc nhanh, nhưng không có kẻ bị đổ tội/bằng chứng thứ hai; gần v1 (bông dính đầu) |
-| 6 | Chó thổi sáo chỉ điểm vào cây đèn sàn đổ, bông quấn chao đèn, chữ "THE LAMP STARTED IT!" | 9 | 7 | 8 | 7 | 8 | 39 | Đèn không có "mặt" để hoảng; lý do đổ tội yếu |
-| 7 | Giấc mơ bong bóng: chó ngủ giả vờ, bong bóng mơ thấy mình cắn gối, chữ "JUST A DREAM..." | 8 | 7 | 7 | 8 | 7 | 37 | Chó nhắm mắt mất biểu cảm tự hào; mơ/trong-mơ khó ở thumbnail |
-| 8 | Chó mặc áo mưa + ủng, cầm ô trong nhà: "IT RAINED FLUFF!" bông rơi như tuyết | 9 | 9 | 8 | 8 | 8 | 42 | Hình ảnh vui, nhưng không kẻ bị đổ tội; áo mưa che mất lông golden |
-| 9 | Hàng xóm qua cửa sổ nhìn thấy hết, chó giơ biển "YOU SAW NOTHING" | 8 | 7 | 8 | 9 | 6 | 38 | Nhân vật thứ hai ở cửa sổ nhỏ, chia khung |
-| 10 | Chó đội mũ bảo hiểm + áo phao: "THE SOFA EXPLODED. I SURVIVED." | 9 | 9 | 9 | 8 | 8 | 43 | Nạn nhân thay vì thủ phạm — góc mới, nhưng trang phục che thân, không kẻ bị đổ tội |
-| 11 | Máy giặt quay đầy bông phía sau, chó chỉ: "IT ATE THE PILLOW!" | 9 | 8 | 8 | 8 | 7 | 40 | Máy giặt to chiếm khung, cửa tròn bông khó phân biệt với gối |
-| 12 | Chó viết nhật ký/bảng trắng timeline "3:00 NAP. 3:05 SOFA EXPLODED. COINCIDENCE." | 8 | 6 | 8 | 9 | 6 | 37 | Chữ nhiều dòng nhỏ, thumbnail thua |
-| 13 | Gối còn sống sót duy nhất có mặt hoảng bị chó bịt miệng: "HE'LL TELL YOU. NOTHING HAPPENED." | 10 | 8 | 9 | 9 | 8 | 44 | Nhân chứng bất đắc dĩ rất duyên; nhưng gối-có-mặt dễ lẫn với đống bông, chữ dài |
-| 14 | Chó giả làm tượng/bệ đá giữa đống bông, chim đậu trên đầu, biển "STATUE. DO NOT BLAME." | 8 | 8 | 6 | 7 | 8 | 37 | Chó bất động mất biểu cảm; hài chậm |
+| # | Concept | Đề | 1 giây | Biểu cảm | Chuyện | Craft | Tổng | Nhận xét |
+|---|---------|----|--------|----------|--------|-------|------|----------|
+| 1 | **"I MADE A SWEATER!"** — chó ngồi tự hào giữa sofa nổ, hai chân giơ kim đan trình chiếc áo len đỏ vừa đan từ bông gối, cuộn len/bông hai bên, mắt lim dim đắc ý | 10 | 10 | 10 | 10 | 9 | **49** | Biến phá hoại thành quà tặng: lời bào chữa vô tội + tự hào đúng đề; áo đỏ là điểm màu mạnh nhất khung, đọc ngay ở thumbnail; mũi đan/lông/bông đều khoe texture |
+| 2 | "ALL CLEAN!" — chó ngồi cạnh thảm phồng to bất thường, vỏ gối thò ra dưới thảm, chổi dựng như cúp | 9 | 9 | 9 | 9 | 9 | 45 | Giấu bằng chứng cổ điển, rất sạch; nhưng chó không ngồi GIỮA đống bông mà cạnh thảm, bông bị giấu mất phần lớn |
+| 3 | "ONE SNEEZE." — chó ngồi thẳng, một chân giơ 1 ngón, chân kia cầm khăn giấy chấm mũi, bông văng tia quanh sofa rách | 10 | 9 | 9 | 9 | 8 | 45 | Lời bào chữa phi lý cực gọn; nhưng khăn giấy nhỏ, thiếu vật thể trung tâm thứ hai để kể chuyện |
+| 4 | "I WAS SAVING IT!" — chó ép tim (CPR) lên vỏ gối rách, bông phọt ra mỗi nhịp ép | 9 | 8 | 8 | 10 | 7 | 42 | Cứu hộ thay vì phá hoại rất duyên; tư thế cúi ép che mặt, mất vẻ ngồi tự hào |
+| 5 | "TA-DA!" — ảo thuật gia: mũ chóp, đũa phép, hai nửa gối như hộp cưa đôi, bông hóa chim bồ câu | 9 | 8 | 9 | 9 | 7 | 42 | Trình diễn tự hào hợp đề; nhiều đạo cụ nhỏ, chim trắng lẫn bông trắng |
+| 6 | "MEET FRED." — chó trình người tuyết làm từ bông gối, khăn đỏ, mũi cà rốt, sofa rách phía sau | 9 | 9 | 9 | 8 | 8 | 43 | Dễ thương, đọc nhanh; nhưng không có lời phủ nhận, người tuyết trắng dễ chìm vào đống bông |
+| 7 | "SEE? PERFECT." — chó vẽ tranh sofa nguyên vẹn trên giá vẽ, sofa thật nổ tung sau lưng | 9 | 8 | 8 | 10 | 7 | 42 | Tranh-trong-tranh thông minh; giá vẽ che thân chó, chi tiết tranh nhỏ ở thumbnail |
+| 8 | "FLUFF STORM!" — chó làm MC thời tiết chỉ bản đồ mây bông trên sofa | 8 | 7 | 8 | 9 | 7 | 39 | Bản đồ/màn hình chiếm khung, chó thành người dẫn chương trình mất vẻ giả vờ vô tội |
+| 9 | "GROWING PILLOWS." — chó tưới nước cho mầm gối nhỏ mọc từ đống bông, bình tưới, xẻng | 9 | 8 | 8 | 9 | 8 | 42 | Gieo trồng bông rất thơ; hài chậm, mầm gối nhỏ khó đọc |
+| 10 | "GRAVITY DID IT." — chó đội tóc giả Newton, táo rơi trúng đầu, bông văng | 9 | 7 | 8 | 8 | 7 | 39 | Đổ tội vật lý; tóc giả gợi lại v3, táo nhỏ |
+| 11 | "I CAN FIX IT." — bác sĩ phẫu thuật: khẩu trang, kim khâu vỏ gối, bông như nội tạng | 9 | 8 | 7 | 9 | 7 | 40 | Khẩu trang che mất biểu cảm tự hào — điểm yếu chí mạng theo đề |
+| 12 | "BEST BOY." — bục trao giải, huy chương vàng, bông rơi như confetti | 8 | 9 | 10 | 7 | 9 | 43 | Tự hào cực đại, sạch; nhưng không phủ nhận/không bào chữa, chuyện yếu nhất nhóm đầu |
+| 13 | Chó cầm remote khổng lồ bấm "REWIND", mũi tên cong kéo bông bay ngược vào gối | 9 | 8 | 8 | 9 | 6 | 40 | Tua ngược thời gian hay; mũi tên/bông bay ngược khó vẽ rõ bằng code, dễ rối |
+| 14 | "NO WITNESSES." — chó chìa bánh thưởng hối lộ người xem, mắt liếc ngang | 9 | 8 | 9 | 8 | 8 | 42 | Hối lộ khán giả phá vỡ bức tường thứ tư; bánh nhỏ, không vật thể kể chuyện lớn |
 
-## Thắng: #1 "THE VACUUM DID IT!"
-Cơ chế mới hẳn so với v1–v5: đổ tội cho robot hút bụi — đồ vật vô tri, có mặt trong khung, đang "no bông" phồng lên với hai mắt LED hoảng loạn, vệt bông kéo dài từ sofa nổ tới robot như đường tẩu thoát bịa đặt. Chó golden ngồi tự hào chính giữa, một chân chỉ thẳng vào robot, mắt liếc ngang đầy đắc ý, bông dính tai/chân. Bong bóng thoại chữ cực to 2 dòng đọc được ở thumbnail. Texture: lông chó nhiều nét, bông từng cụm có bóng, vải sofa dệt, thảm hoa văn, hạt grain toàn tranh.
-
-## Á quân: #5 mugshot "NOT GUILTY" (44) và #13 gối nhân chứng bị bịt miệng (44)
-- #5 loại vì thiếu kẻ bị đổ tội/bằng chứng thứ hai và gần cơ chế v1.
-- #13 loại vì gối có mặt dễ chìm trong đống bông trắng, chữ dài hơn, thumbnail yếu hơn robot tròn tương phản màu.
+## Thắng: #1 "I MADE A SWEATER!" (49)
+Khác hẳn v1–v6: không đổ tội cho ai/vật gì, không tuyên thệ, không luật sư/chứng nhân — chó biến đống bông phá hoại thành MÓN QUÀ và trình bày đầy tự hào, đúng nguyên văn "ngồi tự hào... giả vờ chưa từng chạm gối". Thắng v6 ở: (1) bố cục sạch hơn — một vật thể trung tâm duy nhất (áo len đỏ) thay vì robot + thẻ EXHIBIT + vệt bông; (2) chữ 4 từ to hơn, đọc trong 1 giây; (3) biểu cảm lim dim đắc ý + cằm hếch rõ hơn; (4) craft khoe được 3 texture cùng lúc (lông chó, mũi đan áo, bông từng cụm) trên nền sofa teal tương phản.
+## Á quân: #2 "ALL CLEAN!" (45) và #3 "ONE SNEEZE." (45)
+- #2 loại vì bông bị giấu dưới thảm làm mất yêu cầu "giữa đống bông nổ tung" ở tiền cảnh.
+- #3 loại vì thiếu vật thể trung tâm thứ hai; khăn giấy quá nhỏ ở thumbnail, chuyện mỏng hơn áo len.
