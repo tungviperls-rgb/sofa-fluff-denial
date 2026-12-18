@@ -1,71 +1,28 @@
-# Sofa Fluff Denial v5 — internal concept competition
+# Sofa Fluff Denial v6 — vòng loại nội bộ (14 concept)
 
-Target to beat: v4 "THE HAMSTER DID IT!" (big blame bubble, haloed hamster
-locked in its cage, oath paw + pointing paw, evidence markers 1-2-3,
-959,239B). Dead / do-not-repeat: v1 proud-in-fluff portrait, v2 sworn oath
-on the cushion shell, v3 "The Witness" (cat accuses fluff-wig dog), v4
-hamster blame, and every runner-up already listed in v4's variants file
-(cat, Roomba, goldfish, baby, parrot, puppy, mirror twin, teddy, grandma,
-mouse, Santa, vacuum, exploded-itself). v5 therefore needs a new denial
-*mechanism*, not just a new culprit swapped into the same pointing pose.
+Tiêu chí chấm (0–10 mỗi mục): Đúng đề / Hài ở thumbnail / Biểu cảm / Kể chuyện cartoon / Craft-texture khả thi bằng code stdlib.
+Đã dùng ở v1–v5 (không lặp): chó tự hào bông dính đầu; tuyên thệ trên vỏ gối; mèo chứng nhân chỉ tội chó đội tóc giả bông; bong bóng đổ tội hamster trong lồng; luật sư chihuahua + họp báo. V6 cần cơ chế hài mới, giữ: golden trung tâm, sofa/gối nổ + bông khắp nơi, chữ TO, kẻ bị đổ tội/bằng chứng nghịch lý có mặt, texture dày.
 
-Winner lessons kept: huge readable dialogue, a second character present in
-frame whose innocence/role contradicts the dog, dense painterly detail
-(hundreds of KB, not flat), evidence chain, expressive smug dog.
+| # | Concept | Đề | Thumb | Biểu cảm | Chuyện | Craft | Tổng | Nhận xét |
+|---|---------|----|-------|----------|--------|-------|------|----------|
+| 1 | **"THE VACUUM DID IT!"** — chó chỉ chân vào robot hút bụi tròn đang phồng bông, mắt LED hoảng, vệt bông kéo từ sofa rách tới robot | 10 | 10 | 9 | 10 | 9 | **48** | Kẻ bị đổ tội là đồ vật vô tri có mặt rõ, hình tròn robot đọc tốt ở thumbnail, vệt bông kể chuyện 1 giây |
+| 2 | Bảng alibi "I WAS AT THE PARK" — chó giơ ảnh chụp mình ở công viên, đồng hồ tường chỉ giờ nổ gối, bông dính chân | 9 | 7 | 8 | 9 | 6 | 39 | Ảnh-trong-ảnh nhỏ, chữ nhiều, thumbnail rối |
+| 3 | Hiện trường CSI: dây vàng "CRIME SCENE", chó đeo kính râm làm thám tử, thẻ số bằng chứng cạnh dấu chân bông | 9 | 8 | 7 | 9 | 8 | 41 | Mạnh nhưng chó thành điều tra viên thì mất vẻ "giả vờ vô tội"; chữ dây băng nhỏ |
+| 4 | Camera an ninh: màn hình CCTV góc trên chiếu chó đang cắn gối, chó dưới chỉ tay "DEEPFAKE!" | 9 | 8 | 9 | 10 | 6 | 42 | Bằng chứng tự tố cáo rất hài nhưng màn hình nhỏ khó đọc, 2 con chó chia bố cục |
+| 5 | Ảnh mugshot: chó cầm bảng số tù "NOT GUILTY", thước chiều cao sau lưng, bông trên đầu | 9 | 9 | 9 | 8 | 9 | 44 | Đọc nhanh, nhưng không có kẻ bị đổ tội/bằng chứng thứ hai; gần v1 (bông dính đầu) |
+| 6 | Chó thổi sáo chỉ điểm vào cây đèn sàn đổ, bông quấn chao đèn, chữ "THE LAMP STARTED IT!" | 9 | 7 | 8 | 7 | 8 | 39 | Đèn không có "mặt" để hoảng; lý do đổ tội yếu |
+| 7 | Giấc mơ bong bóng: chó ngủ giả vờ, bong bóng mơ thấy mình cắn gối, chữ "JUST A DREAM..." | 8 | 7 | 7 | 8 | 7 | 37 | Chó nhắm mắt mất biểu cảm tự hào; mơ/trong-mơ khó ở thumbnail |
+| 8 | Chó mặc áo mưa + ủng, cầm ô trong nhà: "IT RAINED FLUFF!" bông rơi như tuyết | 9 | 9 | 8 | 8 | 8 | 42 | Hình ảnh vui, nhưng không kẻ bị đổ tội; áo mưa che mất lông golden |
+| 9 | Hàng xóm qua cửa sổ nhìn thấy hết, chó giơ biển "YOU SAW NOTHING" | 8 | 7 | 8 | 9 | 6 | 38 | Nhân vật thứ hai ở cửa sổ nhỏ, chia khung |
+| 10 | Chó đội mũ bảo hiểm + áo phao: "THE SOFA EXPLODED. I SURVIVED." | 9 | 9 | 9 | 8 | 8 | 43 | Nạn nhân thay vì thủ phạm — góc mới, nhưng trang phục che thân, không kẻ bị đổ tội |
+| 11 | Máy giặt quay đầy bông phía sau, chó chỉ: "IT ATE THE PILLOW!" | 9 | 8 | 8 | 8 | 7 | 40 | Máy giặt to chiếm khung, cửa tròn bông khó phân biệt với gối |
+| 12 | Chó viết nhật ký/bảng trắng timeline "3:00 NAP. 3:05 SOFA EXPLODED. COINCIDENCE." | 8 | 6 | 8 | 9 | 6 | 37 | Chữ nhiều dòng nhỏ, thumbnail thua |
+| 13 | Gối còn sống sót duy nhất có mặt hoảng bị chó bịt miệng: "HE'LL TELL YOU. NOTHING HAPPENED." | 10 | 8 | 9 | 9 | 8 | 44 | Nhân chứng bất đắc dĩ rất duyên; nhưng gối-có-mặt dễ lẫn với đống bông, chữ dài |
+| 14 | Chó giả làm tượng/bệ đá giữa đống bông, chim đậu trên đầu, biển "STATUE. DO NOT BLAME." | 8 | 8 | 6 | 7 | 8 | 37 | Chó bất động mất biểu cảm; hài chậm |
 
-Scoring: brief fit / 1-second gag / dialogue / second character /
-detail density / expression / freshness vs v4. Each /5, total /35.
+## Thắng: #1 "THE VACUUM DID IT!"
+Cơ chế mới hẳn so với v1–v5: đổ tội cho robot hút bụi — đồ vật vô tri, có mặt trong khung, đang "no bông" phồng lên với hai mắt LED hoảng loạn, vệt bông kéo dài từ sofa nổ tới robot như đường tẩu thoát bịa đặt. Chó golden ngồi tự hào chính giữa, một chân chỉ thẳng vào robot, mắt liếc ngang đầy đắc ý, bông dính tai/chân. Bong bóng thoại chữ cực to 2 dòng đọc được ở thumbnail. Texture: lông chó nhiều nét, bông từng cụm có bóng, vải sofa dệt, thảm hoa văn, hạt grain toàn tranh.
 
-| # | Concept | Brief | Gag | Dialogue | 2nd char | Detail | Expr. | Fresh | Total |
-|---|---------|-------|-----|----------|----------|--------|-------|-------|-------|
-| 1 | "TALK TO MY LAWYER!" — press-conference denial: fluff-crowned retriever, stop-paw up, other paw pointing at a tiny chihuahua lawyer in a navy suit + tie + glasses on a stack of law books, briefcase in paw; press microphones and a camera flash in the foreground | 5 | 5 | 5 | 5 | 5 | 5 | 5 | **35** |
-| 2 | "I MADE YOU A SNOWMAN!" — proud dog presents a snowman built from cushion fluff (carrot nose, scarf, coal eyes), torn sofa behind | 5 | 5 | 5 | 4 | 5 | 5 | 5 | 34 |
-| 3 | "THE ALIEN DID IT!" — grey alien in a UFO light cone through the window, holding a cushion, dog pointing | 5 | 4 | 5 | 5 | 5 | 4 | 5 | 33 |
-| 4 | "THE MAILMAN DID IT!" — shocked mailman at the door with letters, fluff trail from the mail slot | 5 | 4 | 5 | 5 | 4 | 4 | 5 | 32 |
-| 5 | "MY LAWYER SAYS NO COMMENT." — dog alone in suit + sunglasses facing microphones (no second character) | 5 | 5 | 4 | 1 | 5 | 5 | 5 | 30 |
-| 6 | "THE SQUIRREL DID IT!" — haloed squirrel outside the window glass holding an acorn | 5 | 4 | 5 | 5 | 4 | 4 | 4 | 31 |
-| 7 | "THE PILLOW WAS TICKING!" — bomb-squad dog in a helmet defusing a cushion wired to a clock | 4 | 4 | 5 | 2 | 5 | 4 | 5 | 29 |
-| 8 | "I SAVED THE HOUSE!" — firefighter dog with a hose, fluff as smoke, sofa smouldering | 4 | 4 | 5 | 1 | 5 | 5 | 5 | 29 |
-| 9 | "THE BUTLER DID IT!" — whodunit butler with a silver tray, monocle, shocked | 5 | 4 | 5 | 5 | 4 | 3 | 4 | 30 |
-| 10 | "I WAS ASLEEP!" — dog in pyjamas + nightcap, alarm clock, Zzz, fluff in mouth | 5 | 4 | 5 | 1 | 4 | 5 | 4 | 28 |
-| 11 | "A TORNADO DID IT!" — dog in a helmet clinging to the sofa, tornado at the window | 4 | 3 | 5 | 2 | 5 | 4 | 5 | 28 |
-| 12 | "THE GOAT DID IT!" — goat chewing cushion fabric, fluff beard, halo | 5 | 4 | 5 | 5 | 4 | 4 | 3 | 30 |
-| 13 | "IT'S A CLOUD!" — aviator-goggled dog riding a fluff cloud above the wrecked sofa | 4 | 4 | 4 | 1 | 4 | 5 | 5 | 27 |
-| 14 | "CHECK MY ALIBI!" — dog holding a giant clock and a timestamped photo of himself elsewhere | 5 | 3 | 5 | 2 | 4 | 4 | 5 | 28 |
-
-## Winner: #1 "TALK TO MY LAWYER!"
-
-Why it plausibly beats v4 in pairwise judging:
-
-- New mechanism, not a culprit swap: v4's joke is "frame someone tiny";
-  v5's joke is a full press-conference stonewall — the dog won't even deny
-  it himself. Freshness matters when the judge has seen the hamster gag
-  family (and the Deny Everything winners) many times.
-- The second character is funnier and more readable than the hamster: a
-  chihuahua lawyer (huge ears, navy suit, red tie, round glasses,
-  briefcase) standing on law books is instantly legible at thumbnail size,
-  where v4's hamster is small behind cage bars.
-- Foreground depth v4 lacks: press microphones thrust in from the bottom
-  corners and a camera flash make it a scene, not a portrait, and frame
-  the dog like a celebrity defendant.
-- Dialogue is four short words in two huge lines, readable at thumbnail
-  size; the dog's stop-paw + pointing paw + askew tie + fluff crown +
-  half-lidded smirk sell "guilty but advised".
-- Same proven density: torn sofa with springs, fluff everywhere, evidence
-  markers 1-2-3, pawprint trail, law books, scales-of-justice picture,
-  rug, wood floor — hundreds of KB of painterly strokes, under 1MiB.
-
-Runner-up: #2 snowman gift (seasonal, proud-presentation gag; loses
-because a white fluff snowman risks blending into the white fluff piles
-at thumbnail size, and there is no second expressive character).
-
-## Build spec
-
-- Pure stdlib, deterministic seed, 1024x1024 PNG < 1MiB with margin.
-- Speech bubble top: "TALK TO MY / LAWYER!" huge caps, tail to the dog.
-- Dog centre-left, big: fluff crown, tuft on nose, askew red tie,
-  stop-paw toward viewer, pointing paw at the lawyer, smug side-glance.
-- Chihuahua lawyer right, on stacked law books: suit, tie, glasses,
-  briefcase, one paw raised for silence, "NO!" mini sign.
-- Foreground microphones + camera; evidence markers 1-2-3; torn teal
-  sofa, springs, cushion shell, pawprints, floating fluff.
+## Á quân: #5 mugshot "NOT GUILTY" (44) và #13 gối nhân chứng bị bịt miệng (44)
+- #5 loại vì thiếu kẻ bị đổ tội/bằng chứng thứ hai và gần cơ chế v1.
+- #13 loại vì gối có mặt dễ chìm trong đống bông trắng, chữ dài hơn, thumbnail yếu hơn robot tròn tương phản màu.
