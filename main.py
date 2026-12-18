@@ -1,613 +1,705 @@
-"""Sofa Fluff Denial v3 — "The Witness".
+#!/usr/bin/env python3
+"""Sofa Fluff Denial v4 -- "THE HAMSTER DID IT!"
 
-A golden retriever sits proudly in the middle of an exploded sofa cushion,
-chin up, wearing the stuffing like a powdered wig, glancing sideways with
-maximum innocence. On the armrest, the household cat points one accusing
-paw straight at him. The evidence is everywhere; the denial is total.
+One square 1024x1024 image, pure stdlib, no assets, no network.
+A golden retriever sits in the wreckage of an exploded sofa cushion,
+fluff worn as a crown, one paw raised in oath, the other pointing
+straight at a tiny hamster locked in its cage. The hamster wears a halo.
+Numbered evidence markers dot the crime scene. He is innocent, obviously.
 
-Pure-stdlib drawing on a 2048x2048 canvas, downsampled to 1024x1024.
-Writes entry.png into $MAKEFUN_OUTPUT_DIR only.
+Deterministic: a fixed seed drives every stroke, so two runs produce a
+byte-identical PNG. Output goes to $MAKEFUN_OUTPUT_DIR/entry.png when
+that variable is set, else /output/entry.png when /output exists, else
+./entry.png.
 """
 
 import math
 import os
-import sys
+import random
+import struct
+import zlib
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import stdlib_draw as sd
+W = H = 1024
+rng = random.Random(48346)
 
-W = H = 2048
+# ---------------------------------------------------------------- canvas
+
+buf = bytearray(W * H * 3)
+
+
+def _clip_span(y, x1, x2):
+    if y < 0 or y >= H:
+        return None
+    x1 = max(0, x1)
+    x2 = min(W - 1, x2)
+    if x2 < x1:
+        return None
+    return x1, x2
+
+
+def hspan(y, x1, x2, col):
+    s = _clip_span(int(y), int(x1), int(x2))
+    if s is None:
+        return
+    x1, x2 = s
+    i = (int(y) * W + x1) * 3
+    buf[i:i + (x2 - x1 + 1) * 3] = bytes(col) * (x2 - x1 + 1)
+
+
+def rect(x1, y1, x2, y2, col):
+    for y in range(int(y1), int(y2) + 1):
+        hspan(y, x1, x2, col)
+
+
+def ellipse(cx, cy, rx, ry, col):
+    if rx <= 0 or ry <= 0:
+        return
+    for y in range(int(cy - ry), int(cy + ry) + 1):
+        t = (y - cy) / ry
+        if abs(t) > 1:
+            continue
+        dx = rx * math.sqrt(1 - t * t)
+        hspan(y, cx - dx, cx + dx, col)
+
+
+def circle(cx, cy, r, col):
+    ellipse(cx, cy, r, r, col)
+
+
+def rrect(x1, y1, x2, y2, r, col):
+    for y in range(int(y1), int(y2) + 1):
+        if y < y1 + r:
+            dy = (y1 + r) - y
+            inset = r - math.sqrt(max(0, r * r - dy * dy))
+        elif y > y2 - r:
+            dy = y - (y2 - r)
+            inset = r - math.sqrt(max(0, r * r - dy * dy))
+        else:
+            inset = 0
+        hspan(y, x1 + inset, x2 - inset, col)
+
+
+def poly(points, col):
+    ys = [p[1] for p in points]
+    for y in range(int(min(ys)), int(max(ys)) + 1):
+        xs = []
+        n = len(points)
+        for i in range(n):
+            x1, y1 = points[i]
+            x2, y2 = points[(i + 1) % n]
+            if (y1 <= y < y2) or (y2 <= y < y1):
+                xs.append(x1 + (y - y1) * (x2 - x1) / (y2 - y1))
+        xs.sort()
+        for i in range(0, len(xs) - 1, 2):
+            hspan(y, xs[i], xs[i + 1], col)
+
+
+def stamp(x, y, r, col):
+    if r <= 1.6:
+        rect(x - r, y - r, x + r, y + r, col)
+    else:
+        circle(x, y, r, col)
+
+
+def line(x1, y1, x2, y2, w, col):
+    dist = math.hypot(x2 - x1, y2 - y1)
+    steps = max(1, int(dist / max(1.0, w * 0.35)))
+    for i in range(steps + 1):
+        t = i / steps
+        stamp(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, w / 2, col)
+
+
+def arc(cx, cy, rx, ry, a1, a2, w, col):
+    steps = max(8, int(abs(a2 - a1) * max(rx, ry) / max(1.0, w * 0.4)))
+    for i in range(steps + 1):
+        a = a1 + (a2 - a1) * i / steps
+        stamp(cx + rx * math.cos(a), cy + ry * math.sin(a), w / 2, col)
+
+
+def dashed(x1, y1, x2, y2, w, col, dash=12, gap=9):
+    dist = math.hypot(x2 - x1, y2 - y1)
+    if dist == 0:
+        return
+    ux, uy = (x2 - x1) / dist, (y2 - y1) / dist
+    d = 0.0
+    while d < dist:
+        e = min(dist, d + dash)
+        line(x1 + ux * d, y1 + uy * d, x1 + ux * e, y1 + uy * e, w, col)
+        d = e + gap
+
+
+def shadow(cx, cy, rx, ry, dark=0.72):
+    for y in range(int(cy - ry), int(cy + ry) + 1):
+        if y < 0 or y >= H:
+            continue
+        t = (y - cy) / ry
+        if abs(t) > 1:
+            continue
+        dx = rx * math.sqrt(1 - t * t)
+        x1, x2 = max(0, int(cx - dx)), min(W - 1, int(cx + dx))
+        base = (y * W) * 3
+        for x in range(x1, x2 + 1):
+            i = base + x * 3
+            buf[i] = int(buf[i] * dark)
+            buf[i + 1] = int(buf[i + 1] * dark)
+            buf[i + 2] = int(buf[i + 2] * dark)
+
+
+def jagged_blob(cx, cy, rx, ry, col, spikes=14):
+    pts = []
+    for i in range(spikes * 2):
+        a = math.pi * i / spikes
+        f = 1.0 if i % 2 == 0 else rng.uniform(0.55, 0.8)
+        pts.append((cx + rx * f * math.cos(a), cy + ry * f * math.sin(a)))
+    poly(pts, col)
+
 
 # ---------------------------------------------------------------- palette
-WALL_TOP = (250, 238, 214)
-WALL_BOT = (238, 214, 178)
-FLOOR_TOP = (176, 128, 84)
-FLOOR_BOT = (138, 94, 58)
-RUG = (168, 74, 66)
-RUG_DARK = (132, 52, 50)
-RUG_CREAM = (240, 214, 170)
-TEAL = (38, 122, 124)
-TEAL_LIGHT = (62, 152, 150)
-TEAL_DARK = (24, 88, 94)
-TEAL_DEEP = (16, 58, 66)
-MUSTARD = (224, 164, 62)
-MUSTARD_DARK = (186, 128, 40)
-FLUFF = (255, 252, 244)
-FLUFF_SHADE = (226, 220, 204)
-FLUFF_LINE = (196, 192, 178)
-GOLD = (232, 168, 78)
-GOLD_LIGHT = (246, 196, 110)
-GOLD_DARK = (198, 128, 52)
-GOLD_DEEP = (164, 100, 38)
-CREAM = (252, 234, 196)
-BROWN = (84, 52, 34)
-DARK = (46, 34, 28)
-PINK = (240, 150, 150)
-RED = (198, 62, 56)
-CAT = (128, 134, 146)
-CAT_LIGHT = (168, 174, 186)
-CAT_DARK = (92, 98, 112)
-CAT_CREAM = (226, 228, 232)
-GREEN = (96, 150, 92)
+
+INK = (43, 32, 26)
+WALL_T, WALL_B = (238, 220, 188), (216, 188, 148)
+FLOOR = (146, 102, 66)
+TEAL, TEAL_D, TEAL_L = (31, 111, 107), (20, 79, 76), (52, 140, 133)
+GOLD, GOLD_D, GOLD_L = (217, 154, 61), (176, 116, 40), (240, 190, 104)
+CREAM = (250, 238, 214)
+FLUFF, FLUFF_S, FLUFF_D = (252, 250, 244), (224, 222, 214), (188, 190, 196)
+RED = (178, 52, 44)
+YELLOW = (250, 205, 40)
+WHITE = (255, 253, 248)
+
+# ---------------------------------------------------------------- texture
+
+def fur(cx, cy, rx, ry, n, cols, length=16, spread=0.55):
+    """Short painterly strokes inside an ellipse, flowing downward."""
+    for _ in range(n):
+        a = rng.uniform(0, math.tau)
+        r = math.sqrt(rng.uniform(0, 1))
+        x, y = cx + rx * r * math.cos(a), cy + ry * r * math.sin(a)
+        ang = math.pi / 2 + (x - cx) / max(rx, 1) * spread + rng.uniform(-0.25, 0.25)
+        ln = length * rng.uniform(0.6, 1.4)
+        line(x, y, x + ln * math.cos(ang), y + ln * math.sin(ang),
+             rng.uniform(2.0, 3.4), rng.choice(cols))
 
 
-def fluff_cluster(cv, cx, cy, s, seed, shadow=True):
-    """One billowing pile of cushion stuffing: shaded base, white lobes,
-    little curl strokes so it reads as cotton, not snowballs."""
-    rng = sd.LCG(seed)
-    if shadow:
-        cv.ellipse(cx + int(0.10 * s), cy + int(0.42 * s),
-                   int(1.05 * s), int(0.34 * s), FLUFF_SHADE)
-    lobes = [(-0.85, 0.18, 0.62), (-0.45, -0.22, 0.78), (0.0, -0.42, 0.92),
-             (0.48, -0.20, 0.80), (0.88, 0.20, 0.60), (-0.25, 0.28, 0.72),
-             (0.30, 0.30, 0.70)]
-    for dx, dy, r in lobes:
-        jx = rng.uniform(-0.06, 0.06)
-        cv.ellipse(int(cx + (dx + jx) * s), int(cy + dy * s + 0.10 * s),
-                   int(r * s), int(r * 0.82 * s), FLUFF_SHADE)
-    for dx, dy, r in lobes:
-        jx = rng.uniform(-0.06, 0.06)
-        cv.ellipse(int(cx + (dx + jx) * s), int(cy + dy * s),
-                   int(r * s), int(r * 0.82 * s), FLUFF)
-    # cotton curls
-    for _ in range(7):
-        x = int(cx + rng.uniform(-0.95, 0.95) * s)
-        y = int(cy + rng.uniform(-0.55, 0.35) * s)
-        r = int(rng.uniform(0.10, 0.20) * s)
-        cv.arc(x, y, r, int(r * 0.8), rng.uniform(0, 180),
-               rng.uniform(200, 340), FLUFF_LINE, max(3, int(0.035 * s)))
+def fluff_cluster(cx, cy, scale=1.0, n=16):
+    """One burst of cushion stuffing: shaded puffs with curl strokes."""
+    for _ in range(n):
+        a = rng.uniform(0, math.tau)
+        d = rng.uniform(0, 34) * scale
+        x, y = cx + d * math.cos(a), cy + d * 0.72 * math.sin(a)
+        r = rng.uniform(13, 30) * scale
+        circle(x + 3, y + 5, r, FLUFF_S)
+        circle(x, y, r, FLUFF if rng.random() < 0.75 else CREAM)
+    for _ in range(n):
+        a = rng.uniform(0, math.tau)
+        d = rng.uniform(0, 40) * scale
+        x, y = cx + d * math.cos(a), cy + d * 0.72 * math.sin(a)
+        r = rng.uniform(6, 14) * scale
+        a1 = rng.uniform(0, math.tau)
+        arc(x, y, r, r * 0.8, a1, a1 + rng.uniform(2.2, 4.2), 2.4, FLUFF_D)
 
 
-def fluff_bit(cv, cx, cy, s, seed):
-    """A single drifting tuft stuck on fur / floating in the air."""
-    rng = sd.LCG(seed)
-    for dx, dy, r in ((-0.5, 0.15, 0.55), (0.0, -0.25, 0.75),
-                      (0.55, 0.15, 0.55), (0.05, 0.3, 0.6)):
-        cv.ellipse(int(cx + dx * s), int(cy + dy * s),
-                   int(r * s), int(r * 0.8 * s), FLUFF)
-    cv.arc(cx, cy, int(0.34 * s), int(0.26 * s), 20, 300,
-           FLUFF_LINE, max(3, int(0.07 * s)))
-
-
-def dashed(cv, x0, y0, x1, y1, color, width=6, dash=26, gap=20):
-    length = math.hypot(x1 - x0, y1 - y0)
-    if length == 0:
-        return
-    ux, uy = (x1 - x0) / length, (y1 - y0) / length
-    t = 0.0
-    while t < length:
-        t2 = min(length, t + dash)
-        cv.thick_line(x0 + ux * t, y0 + uy * t, x0 + ux * t2, y0 + uy * t2,
-                      color, width)
-        t += dash + gap
-
-
-def torn_hole(cv, cx, cy, rx, ry, seed):
-    """A ripped cushion wound: dark interior, jagged fabric flaps,
-    stuffing bursting out of it."""
-    rng = sd.LCG(seed)
+def spring(cx, cy, w=54, h=86, col=(150, 152, 160)):
+    turns = 5
     pts = []
-    for i in range(14):
-        a = 2 * math.pi * i / 14
-        rr = rng.uniform(0.72, 1.12)
-        pts.append((cx + rx * rr * math.cos(a), cy + ry * rr * math.sin(a)))
-    cv.polygon(pts, TEAL_DEEP)
-    inner = [(cx + (x - cx) * 0.72, cy + (y - cy) * 0.72) for x, y in pts]
-    cv.polygon(inner, (10, 38, 44))
-    # fabric flaps peeling back
-    for ang in (200, 250, 300, 340, 20):
-        a = math.radians(ang)
-        bx, by = cx + rx * 0.95 * math.cos(a), cy + ry * 0.95 * math.sin(a)
-        tx, ty = cx + rx * 1.45 * math.cos(a), cy + ry * 1.5 * math.sin(a)
-        px, py = -math.sin(a) * rx * 0.34, math.cos(a) * ry * 0.34
-        cv.polygon([(bx - px, by - py), (bx + px, by + py), (tx, ty)],
-                   TEAL_LIGHT)
-    fluff_cluster(cv, cx, cy - int(ry * 0.25), int(rx * 0.62), seed + 5)
+    for i in range(turns * 16 + 1):
+        t = i / (turns * 16)
+        pts.append((cx + (w / 2) * math.sin(t * turns * math.tau),
+                    cy - h / 2 + h * t))
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        line(x1, y1, x2, y2, 5, (105, 107, 115))
+    for (x1, y1), (x2, y2) in zip(pts, pts[1:]):
+        line(x1 - 1, y1 - 1, x2 - 1, y2 - 1, 2.4, col)
 
 
-def draw_room(cv):
-    # wall + floor
-    wall_stops = [(0.0, WALL_TOP), (1.0, WALL_BOT)]
-    sd.vgrad(cv, 0, 0, W, 1460, wall_stops)
-    floor_stops = [(0.0, FLOOR_TOP), (1.0, FLOOR_BOT)]
-    sd.vgrad(cv, 0, 1460, W, H, floor_stops)
-    # skirting board
-    cv.rect(0, 1418, W, 1462, (226, 200, 162))
-    cv.rect(0, 1418, W, 1430, (240, 220, 186))
-    # wall panelling lines
-    for x in (300, 760, 1220, 1680):
-        cv.rect(x, 90, x + 8, 1380, (232, 208, 172))
-    cv.rect(0, 90, W, 98, (232, 208, 172))
-    # floor planks + grain
-    rng = sd.LCG(4242)
-    for i, y in enumerate(range(1520, 2048, 92)):
-        cv.rect(0, y, W, y + 7, sd.shade(FLOOR_BOT, 0.82))
-        for _ in range(9):
-            x = rng.randint(0, 1900)
-            ln = rng.randint(90, 320)
-            yy = y + rng.randint(16, 76)
-            cv.thick_line(x, yy, x + ln, yy + rng.randint(-4, 4),
-                          sd.mix(FLOOR_TOP, FLOOR_BOT, 0.55), 5)
-    for x in range(140, 2048, 360):
-        cv.rect(x, 1462, x + 7, H, sd.shade(FLOOR_BOT, 0.88))
-
-    # window, left, with curtains and daylight
-    sd.radial_glow(cv, 330, 470, 560, 560, (255, 246, 214),
-                   lambda y: sd.vgrad_color(wall_stops, y, 0, 1460),
-                   inner=0.25, outer=1.0)
-    cv.rounded_rect(120, 170, 540, 800, 26, (146, 104, 70),
-                    outline=(110, 76, 48), ow=8)
-    sd.vgrad(cv, 148, 198, 512, 772,
-             [(0.0, (196, 226, 240)), (0.7, (238, 244, 226)),
-              (1.0, (250, 238, 196))])
-    cv.ellipse(420, 320, 62, 62, (255, 226, 130))
-    sd.cloud(cv, 270, 330, 52, (255, 255, 252), (214, 228, 234))
-    sd.cloud(cv, 430, 520, 40, (255, 255, 252), (214, 228, 234))
-    cv.rect(322, 198, 338, 772, (146, 104, 70))
-    cv.rect(148, 472, 512, 488, (146, 104, 70))
-    # curtains
-    for x0, flip in ((96, 1), (470, -1)):
-        for k in range(5):
-            x = x0 + flip * k * 26
-            cv.rounded_rect(min(x, x + 44), 140, max(x, x + 44), 850, 20,
-                            sd.mix((196, 96, 84), (150, 62, 56), k / 4.0))
-    cv.rect(80, 128, 580, 150, (110, 76, 48))
-    cv.ellipse(76, 139, 22, 22, (196, 150, 80))
-    cv.ellipse(584, 139, 22, 22, (196, 150, 80))
-    # plant on the sill
-    cv.polygon([(238, 800), (322, 800), (306, 884), (254, 884)],
-               (178, 92, 62))
-    cv.rect(232, 786, 328, 806, (150, 72, 48))
-    for ang, ln in ((-70, 150), (-40, 190), (-12, 210), (18, 185),
-                    (48, 150), (75, 120)):
-        a = math.radians(ang - 90)
-        ex, ey = 280 + ln * math.cos(a), 790 + ln * math.sin(a)
-        sd.bezier(cv, (280, 790),
-                  (280 + ln * 0.4 * math.cos(a), 790 + ln * 0.55 * math.sin(a)),
-                  (ex - 30 * math.cos(a), ey + 26), (ex, ey), GREEN, 13)
-        cv.rotated_ellipse(int(ex), int(ey), 44, 20, ang,
-                           sd.tint(GREEN, 0.25))
-
-    # crooked picture frame, right wall: the sofa in happier days
-    cx, cy, tilt = 1690, 400, -0.09
-    def rot(x, y):
-        dx, dy = x - cx, y - cy
-        return (cx + dx * math.cos(tilt) - dy * math.sin(tilt),
-                cy + dx * math.sin(tilt) + dy * math.cos(tilt))
-    frame = [rot(1460, 220), rot(1920, 220), rot(1920, 580), rot(1460, 580)]
-    cv.polygon(frame, (146, 104, 70))
-    inner = [rot(1492, 252), rot(1888, 252), rot(1888, 548), rot(1492, 548)]
-    cv.polygon(inner, (244, 236, 214))
-    # tiny intact sofa + tiny innocent dog inside the portrait
-    sx, sy = rot(1690, 470)
-    cv.rounded_rect(int(sx - 150), int(sy - 110), int(sx + 150),
-                    int(sy + 40), 34, TEAL)
-    cv.rounded_rect(int(sx - 185), int(sy - 50), int(sx - 120),
-                    int(sy + 60), 26, TEAL_DARK)
-    cv.rounded_rect(int(sx + 120), int(sy - 50), int(sx + 185),
-                    int(sy + 60), 26, TEAL_DARK)
-    cv.ellipse(int(sx), int(sy - 60), 52, 48, GOLD)
-    cv.ellipse(int(sx - 56), int(sy - 48), 20, 36, GOLD_DARK)
-    cv.ellipse(int(sx + 56), int(sy - 48), 20, 36, GOLD_DARK)
-    cv.ellipse(int(sx - 18), int(sy - 68), 7, 9, DARK)
-    cv.ellipse(int(sx + 18), int(sy - 68), 7, 9, DARK)
-    cv.ellipse(int(sx), int(sy - 38), 14, 10, BROWN)
-    # wall clock above sofa centre-left
-    cv.ellipse(880, 300, 118, 118, (250, 246, 236),
-               outline=(146, 104, 70), ow=16)
-    for i in range(12):
-        a = math.pi * i / 6
-        cv.thick_line(880 + 88 * math.cos(a), 300 + 88 * math.sin(a),
-                      880 + 102 * math.cos(a), 300 + 102 * math.sin(a),
-                      BROWN, 8)
-    cv.thick_line(880, 300, 880, 226, DARK, 13)
-    cv.thick_line(880, 300, 946, 330, DARK, 13)
-    cv.ellipse(880, 300, 14, 14, RED)
-    # small shelf with books, centre-right wall
-    cv.rect(1120, 640, 1420, 664, (146, 104, 70))
-    book_cols = [(178, 84, 72), (84, 124, 150), (222, 178, 92),
-                 (110, 156, 104), (150, 104, 160)]
-    bx = 1140
-    for i, col in enumerate(book_cols):
-        bh = 150 + (i % 3) * 26
-        cv.rounded_rect(bx, 640 - bh, bx + 46, 640, 6, col)
-        cv.rect(bx + 6, 640 - bh + 22, bx + 40, 640 - bh + 34,
-                sd.tint(col, 0.45))
-        bx += 56
-
-    # rug: layered ovals with a diamond border pattern
-    cv.ellipse(1024, 1820, 940, 300, RUG_DARK)
-    cv.ellipse(1024, 1812, 905, 282, RUG)
-    cv.ellipse(1024, 1806, 760, 228, sd.tint(RUG, 0.14))
-    for i in range(28):
-        a = 2 * math.pi * i / 28
-        x = 1024 + 838 * math.cos(a)
-        y = 1810 + 256 * math.sin(a)
-        if y < 1600:
-            continue
-        cv.polygon([(x, y - 22), (x + 22, y), (x, y + 22), (x - 22, y)],
-                   RUG_CREAM)
-    rng2 = sd.LCG(99)
-    for _ in range(260):
-        x = rng2.randint(220, 1830)
-        y = rng2.randint(1620, 2020)
-        if ((x - 1024) / 760.0) ** 2 + ((y - 1806) / 228.0) ** 2 < 1.0:
-            cv.ellipse(x, y, rng2.randint(3, 7), rng2.randint(2, 4),
-                       sd.mix(RUG, RUG_CREAM, 0.35))
+def pawprint(cx, cy, s=1.0, col=(196, 192, 182)):
+    ellipse(cx, cy + 10 * s, 17 * s, 13 * s, col)
+    for dx, dy in ((-20, -8), (-7, -15), (7, -15), (20, -8)):
+        ellipse(cx + dx * s, cy + dy * s, 7 * s, 9 * s, col)
 
 
-def draw_sofa(cv):
-    floor_stops = [(0.0, FLOOR_TOP), (1.0, FLOOR_BOT)]
-    sd.soft_shadow(cv, 1024, 1580, 860, 120, 30, 60, (70, 44, 30), 0.35,
-                   lambda y: sd.vgrad_color(floor_stops, y, 1460, 2048))
-    # legs
-    for x in (330, 1660):
-        cv.polygon([(x, 1500), (x + 56, 1500), (x + 44, 1606),
-                    (x + 10, 1606)], (110, 76, 48))
-    # backrest
-    cv.rounded_rect(300, 720, 1760, 1300, 110, TEAL_DARK)
-    cv.grad_rect(330, 745, 1730, 1290, TEAL_LIGHT, TEAL)
-    cv.rounded_rect(330, 745, 1730, 1290, 95, TEAL)
-    cv.grad_rect(360, 770, 1700, 1260, TEAL_LIGHT, TEAL)
-    # back cushions (three), seams + buttons + stitching
-    for i, x0 in enumerate((380, 820, 1260)):
-        x1 = x0 + 410
-        cv.rounded_rect(x0, 790, x1, 1240, 70,
-                        sd.mix(TEAL, TEAL_LIGHT, 0.35 if i == 1 else 0.12),
-                        outline=TEAL_DARK, ow=7)
-        dashed(cv, x0 + 34, 824, x1 - 34, 824, sd.tint(TEAL, 0.5), 6)
-        dashed(cv, x0 + 34, 1206, x1 - 34, 1206, sd.tint(TEAL, 0.5), 6)
-        for bx in (x0 + 110, x0 + 205, x0 + 300):
-            for by in (930, 1090):
-                cv.ellipse(bx, by, 15, 15, TEAL_DEEP)
-                cv.ellipse(bx - 4, by - 4, 6, 6, TEAL_LIGHT)
-    # seat cushions
-    for x0 in (400, 850, 1300):
-        cv.rounded_rect(x0, 1230, x0 + 420, 1420, 56, TEAL,
-                        outline=TEAL_DARK, ow=7)
-        cv.rounded_rect(x0 + 24, 1252, x0 + 396, 1330, 40,
-                        sd.mix(TEAL, TEAL_LIGHT, 0.4))
-    # base
-    cv.rounded_rect(330, 1400, 1730, 1540, 44, TEAL_DARK)
-    dashed(cv, 380, 1470, 1680, 1470, sd.tint(TEAL, 0.45), 6)
-    # arms (right arm carries the cat)
-    cv.rounded_rect(210, 980, 470, 1520, 90, TEAL_DARK)
-    cv.rounded_rect(238, 1006, 442, 1496, 76, TEAL)
-    cv.ellipse(340, 1040, 104, 62, TEAL_LIGHT)
-    cv.rounded_rect(1590, 980, 1850, 1520, 90, TEAL_DARK)
-    cv.rounded_rect(1618, 1006, 1822, 1496, 76, TEAL)
-    cv.ellipse(1720, 1040, 104, 62, TEAL_LIGHT)
-    # the crime scene: two ripped wounds in the back cushions, placed in
-    # the strips of sofa the dog does not cover
-    torn_hole(cv, 438, 946, 112, 150, 11)
-    torn_hole(cv, 1446, 892, 92, 126, 23)
-    # stuffing spilling over the seat
-    fluff_cluster(cv, 520, 1330, 150, 31)
-    fluff_cluster(cv, 1520, 1300, 132, 37)
-    fluff_cluster(cv, 340, 1130, 92, 41)
-    # one surviving throw pillow, mustard, slumped on the left seat
-    cv.rotated_ellipse(610, 1246, 150, 118, -14, MUSTARD,
-                       outline=MUSTARD_DARK, ow=7)
-    cv.rotated_ellipse(610, 1230, 118, 86, -14, sd.tint(MUSTARD, 0.18))
-    cv.ellipse(610, 1246, 16, 16, MUSTARD_DARK)
-    dashed(cv, 492, 1180, 728, 1312, sd.tint(MUSTARD, 0.55), 6)
+# ---------------------------------------------------------------- font
+
+FONT = {
+    "T": ("11111", "00100", "00100", "00100", "00100", "00100", "00100"),
+    "H": ("10001", "10001", "10001", "11111", "10001", "10001", "10001"),
+    "E": ("11111", "10000", "10000", "11110", "10000", "10000", "11111"),
+    "A": ("01110", "10001", "10001", "11111", "10001", "10001", "10001"),
+    "M": ("10001", "11011", "10101", "10101", "10001", "10001", "10001"),
+    "S": ("01111", "10000", "10000", "01110", "00001", "00001", "11110"),
+    "D": ("11110", "10001", "10001", "10001", "10001", "10001", "11110"),
+    "R": ("11110", "10001", "10001", "11110", "10100", "10010", "10001"),
+    "I": ("11111", "00100", "00100", "00100", "00100", "00100", "11111"),
+    "!": ("00100", "00100", "00100", "00100", "00100", "00000", "00100"),
+    "?": ("01110", "10001", "00001", "00010", "00100", "00000", "00100"),
+    "1": ("00100", "01100", "00100", "00100", "00100", "00100", "01110"),
+    "2": ("01110", "10001", "00001", "00010", "00100", "01000", "11111"),
+    "3": ("11110", "00001", "00001", "01110", "00001", "00001", "11110"),
+    " ": ("00000",) * 7,
+}
 
 
-def draw_dog(cv):
-    rug_base = lambda y: sd.mix(RUG, RUG_DARK, 0.4)
-    sd.soft_shadow(cv, 980, 1760, 520, 110, 26, 46, (80, 36, 34), 0.38,
-                   rug_base)
-    # tail sweeping out to the right, stuffing stuck to the tip
-    sd.bezier(cv, (1320, 1520), (1560, 1560), (1660, 1660), (1580, 1760),
-              GOLD_DARK, 150)
-    sd.bezier(cv, (1340, 1500), (1540, 1540), (1620, 1630), (1560, 1720),
-              GOLD, 92)
-    sd.bezier(cv, (1360, 1490), (1500, 1520), (1570, 1590), (1520, 1670),
-              GOLD_LIGHT, 44)
-    # hind legs + paws planted wide, king of the fluff
-    cv.rotated_ellipse(600, 1560, 210, 150, 32, GOLD,
-                       outline=GOLD_DEEP, ow=6)
-    cv.rotated_ellipse(1360, 1560, 210, 150, -32, GOLD,
-                       outline=GOLD_DEEP, ow=6)
-    cv.ellipse(520, 1706, 128, 66, GOLD_LIGHT, outline=GOLD_DEEP, ow=6)
-    cv.ellipse(1440, 1706, 128, 66, GOLD_LIGHT, outline=GOLD_DEEP, ow=6)
-    for px in (520, 1440):
-        for dx in (-46, 0, 46):
-            cv.thick_line(px + dx, 1668, px + dx, 1712, GOLD_DEEP, 9)
-    # body
-    cv.grad_ellipse(980, 1340, 440, 470, GOLD_LIGHT, GOLD_DARK,
-                    outline=GOLD_DEEP, ow=7)
-    # chest bib
-    cv.grad_ellipse(980, 1420, 262, 348, CREAM, sd.shade(CREAM, 0.88))
-    for i in range(6):
-        y = 1200 + i * 74
-        cv.arc(980, y, 120 - i * 6, 62, 25, 155, sd.shade(CREAM, 0.8), 8)
-    # front legs straight and proud
-    for x0 in (792, 1062):
-        cv.rounded_rect(x0, 1300, x0 + 118, 1700, 52, GOLD,
-                        outline=GOLD_DEEP, ow=6)
-        cv.rounded_rect(x0 + 16, 1320, x0 + 58, 1660, 20, GOLD_LIGHT)
-        cv.ellipse(x0 + 59, 1718, 98, 58, GOLD_LIGHT,
-                   outline=GOLD_DEEP, ow=6)
-        for dx in (-38, 0, 38):
-            cv.thick_line(x0 + 59 + dx, 1688, x0 + 59 + dx, 1726,
-                          GOLD_DEEP, 9)
-    # collar + tag
-    cv.polygon([(760, 1064), (1200, 1064), (1168, 1146), (792, 1146)], RED)
-    cv.polygon([(760, 1064), (1200, 1064), (1192, 1092), (768, 1092)],
-               sd.tint(RED, 0.3))
-    for x in range(820, 1160, 56):
-        cv.ellipse(x, 1106, 10, 10, (250, 220, 150))
-    cv.ellipse(980, 1176, 44, 44, (244, 196, 84), outline=(186, 138, 44),
-               ow=7)
-    sd.sparkle(cv, 980, 1176, 20, (255, 240, 190))
-
-    # ears (behind head)
-    cv.rotated_ellipse(648, 830, 138, 278, 16, GOLD_DARK,
-                       outline=GOLD_DEEP, ow=6)
-    cv.rotated_ellipse(1312, 830, 138, 278, -16, GOLD_DARK,
-                       outline=GOLD_DEEP, ow=6)
-    cv.rotated_ellipse(664, 850, 82, 196, 16, GOLD)
-    cv.rotated_ellipse(1296, 850, 82, 196, -16, GOLD)
-    # head
-    cv.grad_ellipse(980, 800, 348, 322, GOLD_LIGHT, GOLD,
-                    outline=GOLD_DEEP, ow=7)
-    sd.fur_tufts(cv, 980, 800, 346, 320, [GOLD, GOLD_LIGHT], 70, 28,
-                 seed=13, width=8)
-    # cheeks
-    cv.ellipse(760, 930, 128, 104, sd.mix(GOLD_LIGHT, CREAM, 0.55))
-    cv.ellipse(1200, 930, 128, 104, sd.mix(GOLD_LIGHT, CREAM, 0.55))
-    # blush: the only honest part of his face
-    cv.ellipse(716, 884, 66, 38, sd.mix(GOLD_LIGHT, PINK, 0.55))
-    cv.ellipse(1244, 884, 66, 38, sd.mix(GOLD_LIGHT, PINK, 0.55))
-    # muzzle
-    cv.grad_ellipse(980, 938, 196, 136, CREAM, sd.shade(CREAM, 0.9),
-                    outline=sd.shade(CREAM, 0.72), ow=5)
-    cv.ellipse(980, 874, 82, 58, BROWN)
-    cv.ellipse(952, 854, 30, 17, sd.tint(BROWN, 0.55))
-    cv.thick_line(980, 928, 980, 962, BROWN, 10)
-    # smug closed smile, chin-up denial
-    cv.arc(980, 946, 104, 66, 18, 162, BROWN, 13)
-    cv.arc(876, 982, 30, 22, 300, 80, BROWN, 10)
-    cv.arc(1084, 982, 30, 22, 100, 240, BROWN, 10)
-    # freckle dots on muzzle
-    for dx, dy in ((-120, -6), (-96, 16), (120, -6), (96, 16)):
-        cv.ellipse(980 + dx, 938 + dy, 7, 7, sd.shade(CREAM, 0.62))
-    # eyes: huge, shining, and sliding sideways toward the cat
-    for ex in (848, 1112):
-        cv.ellipse(ex, 764, 66, 78, (255, 255, 252),
-                   outline=GOLD_DEEP, ow=6)
-        cv.ellipse(ex + 38, 752, 32, 44, DARK)
-        cv.ellipse(ex + 50, 734, 13, 16, (255, 255, 255))
-        cv.ellipse(ex + 26, 772, 7, 9, (255, 255, 255))
-        cv.arc(ex, 756, 70, 80, 195, 345, BROWN, 13)
-        # raised innocent brows
-        cv.arc(ex, 672, 72, 40, 200, 340, GOLD_DEEP, 15)
-    # forehead wrinkle of pure innocence
-    cv.arc(980, 640, 90, 36, 205, 335, GOLD_DARK, 9)
-
-    # THE EVIDENCE, worn proudly: a powdered-wig of stuffing
-    wig = [(700, 600, 74), (790, 540, 88), (900, 508, 96), (1020, 500, 100),
-           (1140, 522, 92), (1240, 572, 80), (1300, 648, 66), (664, 676, 62)]
-    for i, (x, y, r) in enumerate(wig):
-        fluff_bit(cv, x, y, r, 100 + i)
-    # one heroic tuft right on the nose, one on the ear, one on the chest
-    # a slipped halo of innocence, tilted over the wig
-    cv.arc(1076, 392, 168, 46, 8, 352, (216, 164, 60), 20)
-    cv.arc(1076, 384, 168, 46, 190, 345, (250, 214, 120), 12)
-    sd.sparkle(cv, 892, 356, 22, (250, 214, 120))
-    sd.sparkle(cv, 1258, 330, 17, (250, 214, 120))
-    fluff_bit(cv, 1062, 856, 52, 201)
-    fluff_bit(cv, 618, 1010, 58, 202)
-    fluff_bit(cv, 1120, 1290, 54, 203)
-    fluff_bit(cv, 846, 1580, 48, 204)
-    fluff_bit(cv, 1566, 1746, 66, 205)
+def text(cx, y, s, scale, col, spacing=None):
+    spacing = scale if spacing is None else spacing
+    w = len(s) * 5 * scale + (len(s) - 1) * spacing
+    x = cx - w / 2
+    for ch in s:
+        glyph = FONT[ch]
+        for row_i, row in enumerate(glyph):
+            for col_i, bit in enumerate(row):
+                if bit == "1":
+                    rect(x + col_i * scale, y + row_i * scale,
+                         x + (col_i + 1) * scale - 1,
+                         y + (row_i + 1) * scale - 1, col)
+        x += 5 * scale + spacing
+    return w
 
 
-def draw_cat(cv):
-    """The witness, on the right armrest, pointing at the culprit."""
-    cv.ellipse(1732, 1108, 196, 42, TEAL_DARK)
-    cv.ellipse(1726, 1100, 168, 34, sd.mix(TEAL, TEAL_DARK, 0.55))
-    # tail curled around the armrest, tip flicking
-    sd.bezier(cv, (1840, 1020), (1960, 1060), (1970, 920), (1880, 850),
-              CAT_DARK, 62)
-    sd.bezier(cv, (1846, 1010), (1936, 1040), (1942, 936), (1872, 872),
-              CAT, 38)
-    for t in (0.55, 0.75, 0.92):
-        x = 1840 + 130 * math.sin(t * 2.4)
-        y = 1020 - 170 * t
-        cv.thick_line(x - 26, y, x + 26, y - 18, CAT_DARK, 16)
-    # body sitting upright
-    cv.grad_ellipse(1726, 920, 158, 196, CAT_LIGHT, CAT,
-                    outline=CAT_DARK, ow=6)
-    cv.grad_ellipse(1726, 972, 92, 132, CAT_CREAM, sd.shade(CAT_CREAM, 0.9))
-    # body stripes
-    for i, y in enumerate((820, 880, 940)):
-        cv.arc(1606, y, 46, 26, 300, 60, CAT_DARK, 13)
-        cv.arc(1846, y, 46, 26, 120, 240, CAT_DARK, 13)
-    # hind paw + front leg planted on the armrest
-    cv.ellipse(1620, 1096, 84, 40, CAT, outline=CAT_DARK, ow=5)
-    cv.ellipse(1832, 1096, 84, 40, CAT, outline=CAT_DARK, ow=5)
-    for px in (1620, 1832):
-        for dx in (-30, 0, 30):
-            cv.thick_line(px + dx, 1074, px + dx, 1106, CAT_DARK, 8)
-    cv.rounded_rect(1764, 920, 1836, 1086, 34, CAT, outline=CAT_DARK, ow=5)
-    cv.ellipse(1800, 1092, 52, 34, CAT_LIGHT, outline=CAT_DARK, ow=5)
-    # THE POINTING PAW, extended straight at the dog
-    cv.thick_line(1620, 880, 1436, 812, CAT, 74)
-    cv.thick_line(1612, 862, 1452, 798, CAT_LIGHT, 36)
-    cv.ellipse(1418, 806, 58, 52, CAT_LIGHT, outline=CAT_DARK, ow=6)
-    # toe beans facing the viewer: unmistakably a pointing paw
-    cv.ellipse(1418, 822, 24, 19, PINK)
-    for dx, dy in ((-34, -22), (-12, -34), (12, -34), (34, -22)):
-        cv.ellipse(1418 + dx, 806 + dy, 12, 15, PINK)
-    # head
-    cv.polygon([(1612, 640), (1640, 492), (1732, 592)], CAT,
-               )
-    cv.polygon([(1840, 640), (1812, 492), (1720, 592)], CAT)
-    cv.polygon([(1636, 612), (1652, 528), (1706, 590)], PINK)
-    cv.polygon([(1816, 612), (1800, 528), (1746, 590)], PINK)
-    cv.grad_ellipse(1726, 688, 152, 138, CAT_LIGHT, CAT,
-                    outline=CAT_DARK, ow=6)
-    # forehead stripes
-    for dx in (-52, 0, 52):
-        cv.thick_line(1726 + dx, 566, 1726 + dx, 618, CAT_DARK, 14)
-    # half-lidded unimpressed eyes, locked on the dog
-    for ex in (1668, 1784):
-        cv.ellipse(ex, 692, 40, 34, (238, 246, 226), outline=CAT_DARK, ow=5)
-        cv.ellipse(ex - 16, 696, 15, 24, (58, 96, 62))
-        cv.ellipse(ex - 16, 696, 7, 20, DARK)
-        cv.ellipse(ex - 21, 686, 5, 7, (255, 255, 255))
-        # heavy lid
-        cv.polygon([(ex - 44, 664), (ex + 44, 664), (ex + 40, 688),
-                    (ex - 40, 688)], CAT)
-        cv.thick_line(ex - 44, 688, ex + 44, 688, CAT_DARK, 10)
-        # flat, judging brow
-        cv.thick_line(ex - 42, 644, ex + 42, 652, CAT_DARK, 12)
-    # nose + flat mouth of a cat who saw everything
-    cv.polygon([(1708, 736), (1744, 736), (1726, 758)], PINK)
-    cv.thick_line(1726, 758, 1726, 772, CAT_DARK, 8)
-    cv.thick_line(1692, 782, 1760, 782, CAT_DARK, 9)
-    # whiskers
-    for dy, tilt in ((-16, -14), (2, 0), (20, 14)):
-        cv.thick_line(1630, 748 + dy, 1496, 748 + dy + tilt,
-                      (240, 240, 244), 6)
-        cv.thick_line(1822, 748 + dy, 1956, 748 + dy + tilt,
-                      (240, 240, 244), 6)
-    # collar + bell
-    cv.arc(1726, 806, 104, 52, 15, 165, TEAL, 26)
-    cv.ellipse(1726, 862, 24, 24, (244, 196, 84), outline=(186, 138, 44),
-               ow=5)
-    cv.thick_line(1710, 868, 1742, 868, (186, 138, 44), 6)
+def marker(cx, cy, num):
+    """Yellow crime-scene evidence tent with a number."""
+    poly([(cx - 30, cy + 26), (cx + 30, cy + 26), (cx + 12, cy - 30),
+          (cx - 12, cy - 30)], YELLOW)
+    poly([(cx + 12, cy - 30), (cx + 30, cy + 26), (cx + 44, cy + 26),
+          (cx + 26, cy - 30)], (214, 168, 24))
+    line(cx - 30, cy + 26, cx - 12, cy - 30, 4, INK)
+    line(cx - 12, cy - 30, cx + 12, cy - 30, 4, INK)
+    line(cx + 12, cy - 30, cx + 30, cy + 26, 4, INK)
+    line(cx - 30, cy + 26, cx + 30, cy + 26, 4, INK)
+    text(cx, cy - 18, num, 5, INK)
 
 
-def fabric_scrap(cv, cx, cy, s, color, dark, seed):
-    """A torn scrap of sofa fabric in the stuffing, stitching and all —
-    this is what stops the fluff reading as bath foam."""
-    rng = sd.LCG(seed)
-    pts = []
-    for i in range(9):
-        a = 2 * math.pi * i / 9
-        rr = rng.uniform(0.62, 1.05)
-        pts.append((cx + s * rr * math.cos(a), cy + s * 0.66 * rr *
-                    math.sin(a)))
-    cv.polygon(pts, color)
-    inner = [(cx + (x - cx) * 0.78, cy + (y - cy) * 0.78) for x, y in pts]
-    for i in range(len(inner)):
-        x0, y0 = inner[i]
-        x1, y1 = inner[(i + 1) % len(inner)]
-        dashed(cv, x0, y0, x1, y1, sd.tint(color, 0.55), 5, dash=18, gap=14)
-    cv.ellipse(cx, cy, int(s * 0.3), int(s * 0.2), dark)
+# ---------------------------------------------------------------- room
+
+def room():
+    for y in range(0, 786):  # wall gradient
+        t = y / 786
+        col = tuple(int(WALL_T[i] + (WALL_B[i] - WALL_T[i]) * t)
+                    for i in range(3))
+        hspan(y, 0, W - 1, col)
+    for _ in range(2600):  # wall brush strokes
+        x, y = rng.uniform(0, W), rng.uniform(0, 770)
+        ln = rng.uniform(14, 42)
+        c = rng.choice([(232, 211, 176), (224, 200, 162), (242, 226, 198)])
+        line(x, y, x + ln, y + rng.uniform(-3, 3), 3, c)
+    rect(0, 752, W, 786, (196, 168, 128))          # baseboard
+    line(0, 752, W, 752, 4, (160, 134, 98))
+    rect(0, 786, W, H, FLOOR)                       # floor
+    for y in range(800, H, 34):                     # planks
+        line(0, y, W, y, 3, (112, 76, 46))
+    for x in range(-200, W + 200, 170):             # plank joints, skewed
+        line(x, 786, x - 90, H, 3, (118, 80, 48))
+    for _ in range(900):                            # wood grain
+        x, y = rng.uniform(0, W), rng.uniform(790, H)
+        ln = rng.uniform(24, 90)
+        c = rng.choice([(164, 116, 76), (130, 90, 56), (176, 128, 84)])
+        line(x, y, x + ln, y + rng.uniform(-2, 2), 2.2, c)
+
+    # rug, in perspective, with border + diamond pattern + fringe
+    poly([(70, H), (235, 798), (835, 798), (995, H)], (158, 62, 52))
+    poly([(105, H), (262, 822), (812, 822), (955, H)], (176, 76, 60))
+    poly([(140, H), (290, 848), (788, 848), (915, H)], (146, 56, 48))
+    for row in range(3):
+        y = 880 + row * 52
+        for i in range(7):
+            x = 215 + i * 102 + (row % 2) * 48
+            s = 17 + row * 3
+            poly([(x, y - s), (x + s, y), (x, y + s), (x - s, y)],
+                 (232, 196, 140))
+            circle(x, y, 4, (90, 110, 108))
+    for x in range(90, 985, 16):
+        line(x, 1006, x - 6, 1023, 3, (226, 200, 158))
+
+    # framed landscape, top right (bubble owns the top left)
+    rect(728, 42, 978, 222, (96, 64, 40))
+    rect(742, 56, 964, 208, (168, 205, 220))
+    circle(905, 96, 26, (250, 214, 110))
+    poly([(742, 208), (820, 118), (888, 208)], (96, 140, 96))
+    poly([(830, 208), (905, 132), (964, 208)], (74, 118, 82))
+    for _ in range(160):
+        x, y = rng.uniform(746, 960), rng.uniform(60, 204)
+        line(x, y, x + rng.uniform(8, 22), y, 2.4,
+             rng.choice([(150, 190, 208), (110, 152, 110), (196, 220, 228)]))
+
+    # shelf with books + tiny plant, above the cage
+    rect(748, 302, 984, 316, (110, 76, 48))
+    book_cols = [(178, 52, 44), (52, 96, 140), (72, 140, 96),
+                 (232, 168, 60), (128, 80, 150), (200, 110, 60)]
+    x = 762
+    for c in book_cols:
+        h = rng.uniform(52, 72)
+        rect(x, 302 - h, x + 26, 302, c)
+        line(x + 4, 302 - h + 10, x + 22, 302 - h + 10, 3, CREAM)
+        x += 31
+    poly([(930, 302), (938, 268), (966, 268), (974, 302)], (188, 96, 62))
+    for a in (-0.9, -0.45, 0, 0.45, 0.9):
+        ex, ey = 952 + 34 * math.sin(a), 268 - 40 * math.cos(a)
+        line(952, 272, ex, ey, 4, (64, 128, 72))
+        ellipse(ex, ey, 13, 8, (84, 152, 88))
+
+    # floor plant, far left, peeking over the sofa arm
+    for a in (-1.1, -0.7, -0.35, 0, 0.35, 0.7):
+        ex, ey = 52 + 58 * math.sin(a), 470 - 120 * math.cos(a)
+        line(52, 500, ex, ey, 5, (58, 116, 66))
+        for t in (0.55, 0.8, 1.0):
+            lx, ly = 52 + (ex - 52) * t, 500 + (ey - 500) * t
+            ellipse(lx, ly, 20, 11, rng.choice([(74, 140, 80), (92, 160, 92)]))
 
 
-def spring(cv, cx, cy, s):
-    """A cushion spring poking out of the wreckage."""
-    pts = [(cx + (s if i % 2 else -s), cy - i * s * 0.62)
-           for i in range(6)]
-    for i in range(len(pts) - 1):
-        cv.thick_line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1],
-                      (120, 126, 138), 13)
-        cv.thick_line(pts[i][0], pts[i][1] - 4, pts[i + 1][0],
-                      pts[i + 1][1] - 4, (196, 202, 214), 5)
+# ---------------------------------------------------------------- sofa
+
+def sofa():
+    shadow(405, 812, 385, 42, 0.66)
+    rrect(58, 338, 748, 742, 46, TEAL_D)            # back frame
+    rrect(74, 354, 732, 726, 38, TEAL)
+    for i in range(3):                              # back cushions
+        x1 = 96 + i * 212
+        rrect(x1, 372, x1 + 196, 610, 30, (36, 122, 117))
+        rrect(x1 + 10, 382, x1 + 186, 600, 24, (41, 130, 124))
+        for bx in (x1 + 52, x1 + 98, x1 + 144):     # tufting buttons
+            for by in (440, 520):
+                circle(bx, by, 7, TEAL_D)
+                arc(bx, by, 15, 11, 0.3, 2.8, 2.4, TEAL_L)
+        dashed(x1 + 16, 392, x1 + 180, 392, 3, TEAL_L)
+    fur(403, 520, 320, 180, 1500,
+        [TEAL_L, (26, 98, 94), (62, 152, 144)], length=13, spread=0.1)
+    rrect(96, 612, 712, 742, 28, (36, 122, 117))    # seat cushions
+    line(403, 618, 403, 736, 5, TEAL_D)
+    dashed(112, 630, 696, 630, 3, TEAL_L)
+    rrect(38, 498, 182, 806, 52, TEAL_D)            # arms
+    rrect(52, 512, 168, 792, 44, TEAL)
+    ellipse(110, 528, 58, 34, TEAL_L)
+    rrect(628, 498, 772, 806, 52, TEAL_D)
+    rrect(642, 512, 758, 792, 44, TEAL)
+    ellipse(700, 528, 58, 34, TEAL_L)
+    fur(110, 650, 52, 130, 420, [TEAL_L, (26, 98, 94)], length=12, spread=0.1)
+    fur(700, 650, 52, 130, 420, [TEAL_L, (26, 98, 94)], length=12, spread=0.1)
+    rect(70, 742, 740, 800, TEAL_D)                 # front skirt
+    for x in range(96, 730, 44):
+        line(x, 748, x, 796, 4, (14, 62, 60))
+
+    # torn wounds: jagged dark holes, springs, bursting fluff
+    jagged_blob(196, 478, 86, 104, (24, 44, 44))
+    jagged_blob(196, 478, 66, 84, (14, 30, 30))
+    spring(178, 500, 46, 110)
+    fluff_cluster(196, 452, 1.25, 22)
+    fluff_cluster(150, 540, 1.0, 16)
+    jagged_blob(612, 462, 78, 96, (24, 44, 44))
+    jagged_blob(612, 462, 58, 76, (14, 30, 30))
+    spring(632, 486, 42, 96)
+    fluff_cluster(612, 438, 1.15, 20)
+    fluff_cluster(656, 528, 0.95, 15)
+    for cx, cy in ((196, 478), (612, 462)):         # ripped seam stitches
+        for a in [i * math.tau / 12 for i in range(12)]:
+            x, y = cx + 92 * math.cos(a), cy + 108 * math.sin(a)
+            line(x, y, x + 14 * math.cos(a), y + 14 * math.sin(a), 3, CREAM)
+
+    # stuffing mountain on the seat + spill over the front
+    for cx, cy, s in ((250, 660, 1.5), (400, 690, 1.8), (555, 660, 1.5),
+                      (320, 730, 1.4), (490, 735, 1.4), (405, 770, 1.6)):
+        fluff_cluster(cx, cy, s, 24)
 
 
-def draw_foreground(cv):
-    # the fluff mountain the king sits on — kept low enough that his
-    # proud front paws stay visible on top of it
-    fluff_cluster(cv, 420, 1846, 196, 301)
-    fluff_cluster(cv, 1620, 1866, 204, 302)
-    fluff_cluster(cv, 980, 1966, 272, 303)
-    fluff_cluster(cv, 640, 1926, 176, 304)
-    fluff_cluster(cv, 1340, 1936, 182, 305)
-    fluff_cluster(cv, 220, 1970, 158, 306)
-    fluff_cluster(cv, 1840, 1980, 164, 307)
-    # torn fabric + springs mixed through the stuffing
-    fabric_scrap(cv, 560, 1906, 118, TEAL, TEAL_DEEP, 601)
-    fabric_scrap(cv, 1470, 1926, 108, TEAL_LIGHT, TEAL_DARK, 602)
-    fabric_scrap(cv, 1030, 1996, 92, MUSTARD, MUSTARD_DARK, 603)
-    fabric_scrap(cv, 250, 1836, 84, TEAL, TEAL_DEEP, 604)
-    spring(cv, 716, 1936, 34)
-    spring(cv, 1286, 1956, 30)
-    # pawprints pressed into the fluff, leading from the torn cushion
-    # straight to the suspect
-    for i, (x, y) in enumerate(((470, 1796), (580, 1846), (700, 1806),
-                                (806, 1856))):
-        cv.ellipse(x, y, 34, 26, FLUFF_SHADE)
-        for dx, dy in ((-30, -26), (-10, -36), (12, -36), (32, -24)):
-            cv.ellipse(x + dx, y + dy, 11, 14, FLUFF_SHADE)
-    # a second torn cushion shell, foreground left, still leaking
-    cv.rotated_ellipse(330, 1666, 196, 128, -18, MUSTARD,
-                       outline=MUSTARD_DARK, ow=8)
-    cv.rotated_ellipse(330, 1650, 160, 96, -18, sd.tint(MUSTARD, 0.16))
-    torn = [(268, 1606), (352, 1588), (404, 1652), (356, 1726),
-            (272, 1714), (238, 1658)]
-    cv.polygon(torn, sd.shade(MUSTARD_DARK, 0.72))
-    fluff_cluster(cv, 330, 1640, 104, 308)
-    dashed(cv, 196, 1586, 464, 1746, sd.tint(MUSTARD, 0.55), 6)
-    # chew bone, half buried, also covered in evidence
-    cv.rotated_ellipse(1690, 1690, 118, 40, 24, CREAM,
-                       outline=sd.shade(CREAM, 0.7), ow=6)
-    for x, y in ((1596, 1628), (1618, 1678), (1762, 1702), (1784, 1752)):
-        cv.ellipse(x, y, 40, 40, CREAM, outline=sd.shade(CREAM, 0.7), ow=5)
-    fluff_bit(cv, 1696, 1664, 46, 309)
-    # tennis ball that rolled away from the scene
-    cv.ellipse(1868, 1586, 62, 62, (168, 204, 92),
-               outline=(120, 156, 62), ow=6)
-    cv.arc(1836, 1586, 44, 58, 300, 60, (250, 250, 240), 10)
-    cv.arc(1900, 1586, 44, 58, 120, 240, (250, 250, 240), 10)
-    # drifting tufts still settling out of the air
-    rng = sd.LCG(777)
-    spots = [(240, 560), (520, 380), (760, 300), (1180, 300), (1420, 420),
-             (1880, 760), (180, 1180), (420, 1420), (1560, 1420),
-             (1920, 1300), (660, 1180), (1300, 1180)]
-    for i, (x, y) in enumerate(spots):
-        fluff_bit(cv, x + rng.randint(-30, 30), y + rng.randint(-24, 24),
-                  rng.randint(30, 58), 400 + i)
-    # tiny loose fibres scattered over the rug
+def floor_wreckage():
+    # leaked cushion shell, bottom left
+    shadow(168, 902, 130, 26, 0.7)
+    poly([(58, 884), (150, 828), (282, 852), (300, 902), (120, 922),
+          (52, 906)], (196, 148, 52))
+    poly([(84, 880), (158, 844), (262, 862), (272, 892), (128, 906)],
+         (214, 166, 66))
+    jagged_blob(196, 876, 62, 26, (120, 86, 30))
+    fluff_cluster(210, 862, 1.05, 18)
+    dashed(70, 894, 292, 894, 3, (140, 104, 36))
+    # fabric scraps
+    for cx, cy, c in ((352, 928, TEAL), (618, 852, (196, 148, 52)),
+                      (96, 958, TEAL_L), (742, 946, TEAL)):
+        jagged_blob(cx, cy, rng.uniform(34, 52), rng.uniform(16, 24), c,
+                    spikes=9)
+    # fluff piles across the rug, pawprint trail through them
+    for cx, cy, s in ((330, 880, 1.3), (500, 905, 1.5), (665, 878, 1.25),
+                      (420, 962, 1.5), (610, 968, 1.35), (250, 968, 1.2),
+                      (760, 918, 1.0)):
+        fluff_cluster(cx, cy, s, 20)
+    pawprint(318, 896, 1.0)
+    pawprint(392, 928, 1.1)
+    pawprint(472, 900, 1.0)
+    pawprint(548, 936, 1.15)
+    spring(716, 884, 44, 74)                        # escaped spring
+    # fallen books
+    poly([(806, 952), (884, 936), (896, 972), (818, 990)], RED)
+    poly([(818, 950), (880, 938), (888, 964), (826, 978)], CREAM)
+    poly([(852, 986), (928, 974), (934, 1004), (858, 1016)], (52, 96, 140))
+
+
+# ---------------------------------------------------------------- hamster
+
+def hamster_cage():
+    # side table
+    shadow(898, 806, 118, 24, 0.7)
+    rect(812, 612, 830, 800, (96, 64, 40))
+    rect(966, 612, 984, 800, (96, 64, 40))
+    rect(812, 720, 984, 734, (110, 76, 48))
+    rrect(788, 586, 1008, 616, 8, (128, 90, 56))
+    line(788, 592, 1008, 592, 4, (160, 118, 76))
+    # cage: tray, bedding, bars, wheel, bottle, bowl
+    rrect(800, 540, 996, 592, 10, (88, 140, 150))
+    rect(808, 512, 988, 546, (238, 226, 196))
     for _ in range(240):
-        x = rng.randint(120, 1930)
-        y = rng.randint(1500, 2010)
-        cv.thick_line(x, y, x + rng.randint(-26, 26), y + rng.randint(-8, 8),
-                      FLUFF, 5)
+        x, y = rng.uniform(812, 984), rng.uniform(516, 542)
+        line(x, y, x + rng.uniform(6, 16), y + rng.uniform(-2, 2), 2.4,
+             rng.choice([(214, 192, 150), (246, 236, 210), (196, 170, 128)]))
+    fluff_cluster(852, 528, 0.55, 10)               # bedding nest
+    ellipse(948, 448, 42, 42, (196, 84, 72))        # exercise wheel
+    ellipse(948, 448, 33, 33, (238, 226, 196))
+    for a in [i * math.tau / 8 for i in range(8)]:
+        line(948, 448, 948 + 33 * math.cos(a), 448 + 33 * math.sin(a),
+             4, (196, 84, 72))
+    circle(948, 448, 7, (120, 50, 44))
+    line(948, 490, 948, 540, 6, (120, 50, 44))
+    ellipse(832, 528, 26, 12, (52, 96, 140))         # seed bowl
+    for _ in range(26):
+        circle(rng.uniform(814, 850), rng.uniform(518, 528), 3,
+               rng.choice([(232, 196, 120), (176, 140, 84)]))
+    # the accused: tiny, haloed, paws up in shock
+    hx, hy = 888, 478
+    ellipse(hx, hy + 34, 46, 40, (232, 150, 78))    # body
+    fur(hx, hy + 34, 42, 36, 260, [(246, 178, 104), (214, 128, 62)],
+        length=9)
+    ellipse(hx, hy + 48, 28, 26, CREAM)             # belly
+    circle(hx - 30, hy - 26, 15, (232, 150, 78))    # ears
+    circle(hx + 30, hy - 26, 15, (232, 150, 78))
+    circle(hx - 30, hy - 26, 8, (246, 190, 178))
+    circle(hx + 30, hy - 26, 8, (246, 190, 178))
+    circle(hx, hy - 6, 38, (240, 166, 92))          # head
+    fur(hx, hy - 6, 34, 30, 220, [(252, 190, 116), (220, 138, 70)],
+        length=8)
+    ellipse(hx - 20, hy + 12, 17, 13, CREAM)        # cheek pouches
+    ellipse(hx + 20, hy + 12, 17, 13, CREAM)
+    circle(hx - 15, hy - 14, 8, INK)                # wide eyes, on the dog
+    circle(hx + 15, hy - 14, 8, INK)
+    circle(hx - 18, hy - 17, 3, WHITE)
+    circle(hx + 12, hy - 17, 3, WHITE)
+    arc(hx - 15, hy - 30, 11, 7, math.pi * 1.15, math.pi * 1.85, 3.4, INK)
+    arc(hx + 15, hy - 30, 11, 7, math.pi * 1.15, math.pi * 1.85, 3.4, INK)
+    ellipse(hx, hy + 4, 6, 5, (214, 110, 110))      # nose
+    ellipse(hx, hy + 18, 8, 10, (120, 52, 48))      # shocked O mouth
+    rect(hx - 5, hy + 10, hx + 4, hy + 17, WHITE)   # buck teeth
+    for sgn in (-1, 1):                             # whiskers
+        for dy in (-3, 3, 9):
+            line(hx + sgn * 24, hy + 6 + dy, hx + sgn * 58, hy + dy,
+                 2.2, (150, 130, 116))
+    line(hx - 38, hy + 30, hx - 62, hy - 6, 13, (232, 150, 78))   # paws up
+    line(hx + 38, hy + 30, hx + 62, hy - 6, 13, (232, 150, 78))
+    circle(hx - 64, hy - 10, 11, (246, 200, 186))
+    circle(hx + 64, hy - 10, 11, (246, 200, 186))
+    ellipse(hx - 26, hy + 72, 16, 8, (246, 200, 186))
+    ellipse(hx + 26, hy + 72, 16, 8, (246, 200, 186))
+    arc(hx, hy - 62, 34, 11, 0, math.tau, 7, YELLOW)              # halo
+    arc(hx, hy - 62, 34, 11, 0, math.tau, 3, (255, 238, 150))
+    # glass + bars over everything
+    for x in range(806, 992, 17):
+        line(x, 356, x, 544, 3.4, (140, 150, 158))
+    line(800, 356, 996, 356, 7, (110, 120, 128))
+    line(800, 448, 996, 448, 4, (140, 150, 158))
+    line(800, 544, 996, 544, 6, (110, 120, 128))
+    line(800, 356, 800, 544, 7, (110, 120, 128))
+    line(996, 356, 996, 544, 7, (110, 120, 128))
+    rrect(872, 392, 924, 448, 8, (120, 130, 138))   # cage door
+    rrect(878, 398, 918, 442, 6, (238, 226, 196))
+    for x in range(884, 916, 10):
+        line(x, 400, x, 440, 3, (140, 150, 158))
+    circle(914, 420, 5, INK)
+    # water bottle on the side
+    rrect(758, 402, 792, 486, 12, (150, 200, 222))
+    rect(758, 430, 792, 478, (104, 168, 208))
+    line(792, 478, 816, 500, 7, (120, 130, 138))
+    circle(818, 502, 5, (90, 100, 108))
+    for _ in range(40):
+        circle(rng.uniform(764, 786), rng.uniform(436, 474), 2.4, WHITE)
+
+
+# ---------------------------------------------------------------- dog
+
+def dog():
+    shadow(402, 856, 240, 36, 0.68)
+    # tail curling out left, feathered
+    for w, c in ((46, GOLD_D), (34, GOLD), (20, GOLD_L)):
+        arc(238, 742, 74, 92, math.pi * 0.55, math.pi * 1.45, w, c)
+    fur(196, 742, 40, 84, 320, [GOLD_L, GOLD, GOLD_D], length=18)
+    # body + chest
+    ellipse(402, 672, 188, 198, GOLD)
+    fur(402, 672, 180, 190, 2400, [GOLD_L, GOLD, GOLD_D, (228, 172, 84)],
+        length=19)
+    ellipse(402, 712, 118, 146, (246, 222, 182))
+    fur(402, 712, 108, 136, 1100, [CREAM, (240, 210, 164), GOLD_L],
+        length=17)
+    # hind paws planted in the fluff
+    for px in (252, 552):
+        ellipse(px, 838, 66, 36, GOLD)
+        fur(px, 838, 58, 30, 260, [GOLD_L, GOLD_D], length=12)
+        for dx in (-34, -12, 12, 34):
+            line(px + dx, 818, px + dx, 846, 4, GOLD_D)
+        ellipse(px, 852, 30, 14, (196, 138, 118))
+    # ears: long, dark, droopy retriever ears hanging OUTSIDE the head and
+    # body silhouette, so he reads as a golden retriever, not a teddy bear
+    for sgn in (-1, 1):
+        for i in range(11):
+            t = i / 10
+            ex = 402 + sgn * (146 + 34 * math.sin(t * math.pi * 0.85))
+            ey = 362 + t * 252
+            circle(ex, ey, 54 - 18 * t, (146, 94, 34))
+        for i in range(11):
+            t = i / 10
+            ex = 402 + sgn * (140 + 30 * math.sin(t * math.pi * 0.85))
+            ey = 372 + t * 236
+            circle(ex, ey, 42 - 14 * t, (172, 118, 48))
+        fur(402 + sgn * 156, 486, 44, 126, 850,
+            [(196, 140, 62), (146, 94, 34), GOLD], length=22)
+        arc(402 + sgn * 158, 486, 52, 132,
+            math.pi * (0.62 if sgn < 0 else -0.38),
+            math.pi * (1.38 if sgn < 0 else 0.38), 5, (122, 78, 28))
+    # head: slightly narrower than the ears are wide, longer face
+    ellipse(402, 424, 148, 142, GOLD)
+    fur(402, 424, 140, 134, 1900, [GOLD_L, GOLD, (228, 172, 84)],
+        length=15)
+    ellipse(402, 372, 98, 66, (228, 172, 84))        # forehead light
+    fur(402, 372, 90, 58, 500, [GOLD_L, GOLD], length=13)
+    # muzzle + nose + smug mouth: a proper retriever snout
+    ellipse(402, 498, 96, 66, (246, 222, 182))
+    fur(402, 498, 88, 58, 420, [CREAM, (240, 210, 164)], length=11)
+    ellipse(402, 466, 40, 28, (52, 40, 38))
+    ellipse(386, 455, 14, 9, (120, 104, 100))
+    line(402, 492, 402, 514, 5, INK)
+    arc(376, 506, 27, 18, math.pi * 0.15, math.pi * 0.95, 5, INK)
+    arc(432, 504, 31, 20, math.pi * 0.05, math.pi * 0.85, 5, INK)  # smirk
+    for sgn in (-1, 1):                             # whisker dots
+        for dx, dy in ((44, 486), (58, 498), (46, 510)):
+            circle(402 + sgn * dx, dy, 3, (150, 116, 84))
+    # half-lidded eyes, sliding sideways toward the hamster
+    for ex in (332, 472):
+        ellipse(ex, 410, 30, 24, WHITE)
+        circle(ex + 11, 412, 14, (74, 48, 30))
+        circle(ex + 11, 412, 7, INK)
+        circle(ex + 16, 406, 4, WHITE)
+        ellipse(ex, 392, 32, 17, GOLD)              # heavy lid
+        fur(ex, 392, 28, 13, 90, [GOLD_L, GOLD_D], length=9)
+        arc(ex, 404, 31, 21, math.pi * 1.08, math.pi * 1.92, 6, INK)
+        arc(ex, 366, 30, 14, math.pi * 1.15, math.pi * 1.85, 7, GOLD_D)
+    # collar + tag
+    arc(402, 548, 118, 52, math.pi * 0.12, math.pi * 0.88, 26, RED)
+    arc(402, 548, 118, 52, math.pi * 0.12, math.pi * 0.88, 8, (206, 84, 72))
+    circle(402, 606, 17, YELLOW)
+    circle(402, 606, 17, YELLOW)
+    arc(402, 606, 13, 13, 0, math.tau, 3, (196, 152, 24))
+    pawprint(402, 604, 0.42, (176, 132, 20))
+    # raised oath paw (viewer left), pads to camera
+    line(292, 618, 200, 462, 62, GOLD)
+    line(292, 618, 200, 462, 62, GOLD)
+    fur(246, 540, 44, 88, 650, [GOLD_L, GOLD, GOLD_D], length=17)
+    ellipse(188, 424, 50, 58, GOLD)
+    fur(188, 424, 44, 52, 380, [GOLD_L, GOLD_D], length=13)
+    ellipse(188, 442, 27, 22, (196, 138, 118))       # main pad
+    for dx, dy in ((-32, 404), (-11, 390), (11, 390), (32, 404)):
+        ellipse(188 + dx, dy, 11, 14, (206, 150, 130))
+    # pointing paw (viewer right), aimed at the cage
+    line(512, 622, 664, 548, 58, GOLD)
+    fur(588, 586, 84, 40, 650, [GOLD_L, GOLD, GOLD_D], length=16)
+    ellipse(688, 540, 42, 38, GOLD)
+    fur(688, 540, 36, 32, 320, [GOLD_L, GOLD_D], length=12)
+    line(716, 528, 772, 516, 22, GOLD)              # accusing toe
+    line(716, 528, 772, 516, 22, GOLD)
+    fur(744, 522, 28, 12, 140, [GOLD_L, GOLD_D], length=10)
+    poly([(772, 508), (792, 514), (772, 524)], CREAM)   # claw
+    for dx, dy in ((676, 570), (700, 574), (720, 560)):  # curled toes
+        circle(dx, dy, 15, GOLD)
+        arc(dx, dy, 15, 15, 0.2, 2.6, 3.4, GOLD_D)
+    # fluff crown + tuft stuck to the nose + fluff on the oath paw
+    for cx, cy, s in ((316, 316, 0.95), (402, 292, 1.15), (488, 316, 0.95),
+                      (358, 300, 0.8), (448, 300, 0.8)):
+        fluff_cluster(cx, cy, s, 16)
+    fluff_cluster(436, 448, 0.42, 8)
+    fluff_cluster(150, 478, 0.5, 9)
+    fluff_cluster(640, 600, 0.55, 10)
+
+
+def floating_fluff():
+    for cx, cy, s in ((120, 300, 0.5), (700, 330, 0.45), (238, 250, 0.4),
+                      (668, 668, 0.5), (128, 656, 0.55), (762, 262, 0.38)):
+        fluff_cluster(cx, cy, s, 9)
+        arc(cx, cy + 34 * s, 30 * s, 10 * s, 0.2, 2.9, 3, (190, 168, 138))
+
+
+def grain():
+    raw = rng.randbytes(W * H)
+    for i, b in enumerate(raw):
+        d = (b % 13) - 6
+        j = i * 3
+        buf[j] = max(0, min(255, buf[j] + d))
+        buf[j + 1] = max(0, min(255, buf[j + 1] + d))
+        buf[j + 2] = max(0, min(255, buf[j + 2] + d))
+
+
+def speech():
+    # tail first, then bubble, so the outline reads clean
+    poly([(352, 196), (486, 196), (428, 316)], INK)
+    poly([(366, 192), (472, 192), (428, 298)], WHITE)
+    rrect(48, 26, 706, 222, 58, INK)
+    rrect(56, 34, 698, 214, 52, WHITE)
+    for _ in range(300):                            # paper texture
+        x, y = rng.uniform(80, 674), rng.uniform(48, 200)
+        line(x, y, x + rng.uniform(8, 20), y, 2.2, (242, 238, 228))
+    text(377, 52, "THE HAMSTER", 9, INK, spacing=11)
+    text(377, 140, "DID IT!", 9, RED, spacing=11)
+    # small baffled "?" bubble over the hamster
+    poly([(838, 300), (872, 300), (884, 352)], INK)
+    poly([(844, 298), (868, 298), (882, 342)], WHITE)
+    circle(856, 272, 34, INK)
+    circle(856, 272, 29, WHITE)
+    text(856, 252, "?", 6, INK)
+
+
+# ---------------------------------------------------------------- output
+
+def write_png(path):
+    raw = bytearray()
+    stride = W * 3
+    for y in range(H):
+        raw.append(0)
+        raw += buf[y * stride:(y + 1) * stride]
+
+    def chunk(tag, data):
+        c = struct.pack(">I", len(data)) + tag + data
+        return c + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    png = (b"\x89PNG\r\n\x1a\n"
+           + chunk(b"IHDR", struct.pack(">IIBBBBB", W, H, 8, 2, 0, 0, 0))
+           + chunk(b"IDAT", zlib.compress(bytes(raw), 6))
+           + chunk(b"IEND", b""))
+    with open(path, "wb") as f:
+        f.write(png)
 
 
 def main():
-    cv = sd.Canvas(W, H, WALL_TOP)
-    draw_room(cv)
-    draw_sofa(cv)
-    draw_dog(cv)
-    draw_cat(cv)
-    draw_foreground(cv)
-    # watercolour grain over everything: breaks flat colour, adds craft
-    sd.speckle(cv, 0, 0, W, H, 7000,
-               [(238, 224, 196), (222, 208, 182), (250, 244, 228),
-                (210, 194, 168)], seed=2026, rmin=1, rmax=3)
-    sd.speckle(cv, 0, 1400, W, H, 1600,
-               [(196, 150, 102), (240, 226, 200), (222, 196, 160)],
-               seed=555, rmin=1, rmax=3)
-    out_dir = os.environ["MAKEFUN_OUTPUT_DIR"]
-    os.makedirs(out_dir, exist_ok=True)
-    sd.save(cv, os.path.join(out_dir, "entry.png"), 1024, 1024)
+    room()
+    sofa()
+    floor_wreckage()
+    hamster_cage()
+    dog()
+    floating_fluff()
+    marker(300, 936, "1")       # pawprint trail
+    marker(146, 806, "2")       # leaked cushion shell
+    marker(716, 812, "3")       # escaped spring
+    grain()
+    speech()
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR")
+    if out_dir:
+        os.makedirs(out_dir, exist_ok=True)
+        path = os.path.join(out_dir, "entry.png")
+    elif os.path.isdir("/output"):
+        path = "/output/entry.png"
+    else:
+        path = "entry.png"
+    write_png(path)
+    print(path)
 
 
 if __name__ == "__main__":
