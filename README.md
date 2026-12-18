@@ -2,7 +2,7 @@
 [![rank](https://make.fun/badge/u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1/tungviperls-rgb/sofa-fluff-denial/rank.svg)](https://make.fun/bounty/u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1)
 [![reward](https://make.fun/badge/u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1/tungviperls-rgb/sofa-fluff-denial/reward.svg)](https://make.fun/bounty/u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1?utm_source=github&utm_medium=readme&utm_campaign=u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1)
 
-# Sofa Fluff Denial — "THE HAMSTER DID IT!"
+# Sofa Fluff Denial — "TALK TO MY LAWYER!"
 
 Entry for the make.fun bounty
 [Sofa Fluff Denial: Pairwise Image Judge](https://make.fun/bounty/u-bryanphan-sofa-fluff-denial-pairwise-image-judge-48346fd1):
@@ -11,16 +11,19 @@ middle of an exploded sofa cushion, pretending he never touched it.
 
 ## The scene
 
-The retriever sits chin-up in the wreckage, cushion stuffing worn as a
-crown, one tuft still stuck to his nose, half-lidded eyes sliding
-sideways. One paw is raised in solemn oath; the other points straight at
-the real culprit, allegedly: a tiny hamster still locked in its cage on
-the side table, halo overhead, paws up in shock, a baffled "?" over its
-head. "THE HAMSTER DID IT!" Behind him the teal sofa has two ripped
-wounds bursting with fluff and exposed springs; a leaked cushion shell,
-fabric scraps, an escaped spring and a pawprint trail through the
-stuffing are tagged with numbered evidence markers 1-2-3. He has never
-seen this sofa before in his life.
+This is now a press conference. The retriever sits chin-up in the
+wreckage, cushion stuffing worn as a crown, one tuft still stuck to his
+nose, his red tie askew, half-lidded eyes sliding sideways. One paw is
+raised in a firm "no questions" stop gesture; the other points straight
+at his legal counsel: a tiny chihuahua lawyer in a navy suit, red tie
+and round glasses, briefcase in paw, standing on a stack of law books
+with one paw raised for silence. "TALK TO MY LAWYER!" Press microphones
+thrust in from the foreground and camera flashes pop around the
+defendant. Behind him the teal sofa has two ripped wounds bursting with
+fluff and exposed springs; a leaked cushion shell, scattered legal
+papers, an escaped spring and a pawprint trail through the stuffing are
+tagged with numbered evidence markers 1-2-3. On advice of counsel, he
+has no further comment.
 
 ## How it is made
 
